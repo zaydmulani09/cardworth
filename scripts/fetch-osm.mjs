@@ -7,16 +7,38 @@ const ENDPOINTS = process.env.OSM_ENDPOINTS ? process.env.OSM_ENDPOINTS.split(',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
 ]
 
-const STATES = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ')
-const TERRITORIES = 'PR GU VI AS MP'.split(' ')
 const FRESH_DAYS = 25
 const BUDGET = Number(process.env.OSM_MINUTES || 45) * 60000
+const PER_TILE = 300
 
-function query(st, territory) {
-  const area = territory
-    ? `(area["ISO3166-2"="US-${st}"];area["ISO3166-1"="${st}"][admin_level=2];)->.a;`
-    : `area["ISO3166-2"="US-${st}"]->.a;`
-  return `[out:json][timeout:240];${area}nwr["amenity"="library"](area.a);out center tags qt;`
+function tiles(points) {
+  const out = []
+  const split = (s, w, size, pts) => {
+    if (!pts.length) return
+    if (pts.length <= PER_TILE || size <= 0.5) return out.push(`${s},${w},${size}`)
+    const h = size / 2
+    for (const [ds, dw] of [[0, 0], [0, h], [h, 0], [h, h]]) {
+      const a = s + ds
+      const b = w + dw
+      split(a, b, h, pts.filter(([lat, lon]) => lat >= a && lat < a + h && lon >= b && lon < b + h))
+    }
+  }
+  const top = new Map()
+  for (const p of points) {
+    const k = `${Math.floor(p[0] / 8) * 8},${Math.floor(p[1] / 8) * 8}`
+    if (!top.has(k)) top.set(k, [])
+    top.get(k).push(p)
+  }
+  for (const [k, pts] of top) {
+    const [s, w] = k.split(',').map(Number)
+    split(s, w, 8, pts)
+  }
+  return out
+}
+
+function query(key) {
+  const [s, w, size] = key.split(',').map(Number)
+  return `[out:json][timeout:150][bbox:${s},${w},${s + size},${w + size}];nwr["amenity"="library"];out center tags qt;`
 }
 
 function shape(elements) {
@@ -39,51 +61,67 @@ function shape(elements) {
   return out
 }
 
-async function fetchState(st, territory) {
-  const body = new URLSearchParams({ data: query(st, territory) })
-  for (const ep of ENDPOINTS) {
+async function fetchTile(key, turn) {
+  const body = new URLSearchParams({ data: query(key) })
+  for (let j = 0; j < ENDPOINTS.length; j++) {
+    const ep = ENDPOINTS[(turn + j) % ENDPOINTS.length]
     try {
-      const res = await fetchRetry(ep, { method: 'POST', body }, 1, 200000)
+      const res = await fetchRetry(ep, { method: 'POST', body }, 1, 170000)
       const text = await res.text()
       if (!text.trimStart().startsWith('{')) throw new Error('not JSON')
       const data = JSON.parse(text)
       if (data.remark && /runtime error|timed out|out of memory/i.test(data.remark)) throw new Error(data.remark.slice(0, 120))
       return data.elements || []
     } catch (e) {
-      console.log(`  ${st} failed at ${new URL(ep).host}: ${e.message}`)
-      await sleep(5000)
+      console.log(`  ${key} failed at ${new URL(ep).host}: ${String(e.message || e).slice(0, 80)}`)
+      await sleep(3000)
     }
   }
   return null
 }
 
 async function main() {
-  const cache = await readJSON('raw/osm-states.json', {})
-  const now = Date.now()
-  let fetched = 0
-  let failed = 0
-  for (const st of [...STATES, ...TERRITORIES]) {
-    const old = cache[st]
-    if (old && now - Date.parse(old.at) < FRESH_DAYS * 864e5) continue
-    if (Date.now() - now > BUDGET) {
-      console.log(`${st}: out of time, keeping ${old ? 'the older copy' : 'nothing'}`)
-      continue
+  const ae = await readJSON('raw/ae.json')
+  const outlets = await readJSON('raw/outlets.json', [])
+  const points = [...outlets.map(o => o.geo), ...ae.map(l => l.geo)].filter(Boolean)
+  const keys = tiles(points)
+  const cache = await readJSON('raw/osm-tiles.json', {})
+  const start = Date.now()
+  let todo = keys.filter(k => !(cache[k] && start - Date.parse(cache[k].at) < FRESH_DAYS * 864e5))
+  console.log(`osm: ${keys.length} tiles, ${todo.length} to fetch`)
+  let turn = 0
+  let pass = 0
+  while (todo.length && Date.now() - start < BUDGET) {
+    pass++
+    const left = []
+    for (const k of todo) {
+      if (Date.now() - start > BUDGET) {
+        left.push(k)
+        continue
+      }
+      const els = await fetchTile(k, turn++)
+      if (els) {
+        cache[k] = { at: new Date().toISOString(), libs: shape(els) }
+        await writeJSON('raw/osm-tiles.json', cache)
+      } else left.push(k)
+      await sleep(1500)
     }
-    const els = await fetchState(st, TERRITORIES.includes(st))
-    if (els) {
-      cache[st] = { at: new Date().toISOString(), libs: shape(els) }
-      fetched++
-      console.log(`${st}: ${cache[st].libs.length} libraries`)
-      await writeJSON('raw/osm-states.json', cache)
-    } else {
-      failed++
-      console.log(`${st}: no answer, keeping ${old ? 'the older copy' : 'nothing'}`)
-    }
-    await sleep(2000)
+    console.log(`osm: pass ${pass} got ${todo.length - left.length} tiles, ${left.length} left`)
+    todo = left
+    if (todo.length) await sleep(15000)
   }
-  const out = Object.values(cache).flatMap(s => s.libs)
+  const states = await readJSON('raw/osm-states.json', {})
+  const seen = new Set()
+  const out = []
+  for (const group of [...Object.values(cache), ...Object.values(states)]) {
+    for (const l of group.libs) {
+      if (seen.has(l.osm)) continue
+      seen.add(l.osm)
+      out.push(l)
+    }
+  }
   await writeJSON('raw/osm.json', out)
-  console.log(`osm: ${fetched} states fetched, ${failed} failed, ${out.length} libraries, ${out.filter(o => o.website).length} with a website`)
+  console.log(`osm: ${keys.length - todo.length} of ${keys.length} tiles, ${out.length} libraries, ${out.filter(o => o.website).length} with a website`)
 }
 
 main().catch(e => {
