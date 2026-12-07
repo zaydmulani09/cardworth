@@ -14,6 +14,7 @@ const CONCURRENCY = Number(process.env.CRAWL_CONCURRENCY || 48)
 const DEADLINE = Date.now() + Number(process.env.CRAWL_MINUTES || 300) * 60000
 const PUBLISH_EVERY = (Number(process.env.CRAWL_PUBLISH_MINUTES) || (process.env.GITHUB_ACTIONS === 'true' ? 40 : 0)) * 60000
 const MAX_AGE = Number(process.env.CRAWL_MAX_AGE_DAYS || 25) * 86400000
+const SITE_MS = Number(process.env.CRAWL_SITE_MINUTES || 4) * 60000
 const DELAY = 700
 const MAX_BYTES = 3 * 1024 * 1024
 
@@ -194,7 +195,7 @@ export async function crawlSite(seed, nameRe) {
   const linkKeys = new Set()
   let blocked = 0
   let failed = 0
-  while (queue.length && rec.pages.length < MAX_PAGES && Date.now() < DEADLINE) {
+  while (queue.length && rec.pages.length < MAX_PAGES && Date.now() < DEADLINE && Date.now() - started < SITE_MS) {
     queue.sort((a, b) => b.score - a.score)
     const item = queue.shift()
     const key = norm(item.url)
@@ -277,6 +278,14 @@ export async function loadRecord(url) {
 const run = promisify(execFile)
 const BOT = ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com']
 
+function withTimeout(promise, ms) {
+  let t
+  const limit = new Promise((_, reject) => {
+    t = setTimeout(() => reject(new Error('site timeout')), ms)
+  })
+  return Promise.race([promise, limit]).finally(() => clearTimeout(t))
+}
+
 async function publish() {
   try {
     await run('node', ['scripts/build-data.mjs'], { maxBuffer: 1 << 26 })
@@ -311,19 +320,23 @@ async function main() {
   console.log(`crawl: ${urls.length} sites, ${todo.length} to fetch`)
   let done = 0
   let ok = 0
-  let published = 0
   let publishing = null
+  const publishNow = () => {
+    if (publishing) return
+    publishing = publish().finally(() => {
+      publishing = null
+    })
+  }
+  let timer = null
+  if (PUBLISH_EVERY) {
+    publishNow()
+    timer = setInterval(publishNow, PUBLISH_EVERY)
+  }
   await pool(todo, CONCURRENCY, async url => {
-    if (PUBLISH_EVERY && !publishing && Date.now() - published > PUBLISH_EVERY) {
-      published = Date.now()
-      publishing = publish().finally(() => {
-        publishing = null
-      })
-    }
     if (Date.now() > DEADLINE) return
     let rec
     try {
-      rec = await crawlSite(url, nameRe)
+      rec = await withTimeout(crawlSite(url, nameRe), SITE_MS + 120000)
     } catch (e) {
       rec = { v: VERSION, seed: url, at: new Date().toISOString(), status: 'error', pages: [], links: [], err: String(e.message || e).slice(0, 80) }
     }
@@ -332,14 +345,18 @@ async function main() {
     if (rec.status === 'ok') ok++
     if (done % 200 === 0) console.log(`crawl: ${done}/${todo.length} done, ${ok} ok`)
   })
+  if (timer) clearInterval(timer)
   if (publishing) await publishing
   await writeJSON('raw/crawl-summary.json', { sites: urls.length, fetched: done, ok, at: new Date().toISOString() })
   console.log(`crawl finished: ${done} fetched, ${ok} ok`)
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch(e => {
-    console.error(e)
-    process.exit(1)
-  })
+  main().then(
+    () => process.exit(0),
+    e => {
+      console.error(e)
+      process.exit(1)
+    }
+  )
 }
