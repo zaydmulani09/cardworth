@@ -15,7 +15,7 @@ const pls = 'https://www.imls.gov/research-evaluation/data-collection/public-lib
     <p>The list of libraries comes from the <a href={pls}>Public Libraries Survey</a> by the Institute of Museum and Library Services{meta?.survey?.year ? `, fiscal year ${meta.survey.year}` : ''}. It covers every public library system in the US and its branches{hasData ? `, ${count(libraries.length)} systems in all` : ''}.</p>
 
     <h2>2. Find each library's website</h2>
-    <p>The survey does not include websites, so we match each library to its entry in <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and <a href="https://www.wikidata.org/">Wikidata</a> by name and location.{hasData ? ` So far we have a website for ${count(withSite)} of them.` : ''}</p>
+    <p>The survey does not include websites, so we match each library to its entry in <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://www.wikidata.org/">Wikidata</a> and <a href="https://overturemaps.org/">Overture Maps</a> places by name and location.{hasData ? ` So far we have a website for ${count(withSite)} of them.` : ''}</p>
 
     <h2>3. Read the website</h2>
     <p>Once a month a small bot, CardWorthBot, visits each library's home page and follows the links most likely to lead to its digital library, such as pages called eResources, Online Resources or Databases. It reads up to 14 pages per library, waits between requests and follows each site's robots.txt rules.{hasData ? ` Last time it read ${count(readCount)} sites.` : ''}</p>
@@ -58,8 +58,8 @@ const pls = 'https://www.imls.gov/research-evaluation/data-collection/public-lib
     <h2>Credits</h2>
     <ul>
       <li>Library list: <a href={pls}>IMLS Public Libraries Survey</a>, public domain.</li>
-      <li>Website addresses: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL, and <a href="https://www.wikidata.org/">Wikidata</a>, CC0.</li>
-      <li>ZIP code locations: <a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html">US Census Bureau Gazetteer files</a>.</li>
+      <li>Website addresses: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL; <a href="https://www.wikidata.org/">Wikidata</a>, CC0; and <a href="https://overturemaps.org/">Overture Maps Foundation</a> places data, CDLA Permissive 2.0.</li>
+      <li>ZIP code locations: <a href="https://www.census.gov/data/data-tools/gazetteer.html">US Census Bureau Gazetteer files</a>.</li>
       <li>Code: <a href={REPO}>open source on GitHub</a> under the MIT license.</li>
     </ul>
   </div>

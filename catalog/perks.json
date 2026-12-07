@@ -207,6 +207,7 @@
       "hosts": [
         "nytimes.com"
       ],
+      "avoid": "proquest\\.com|newsbank\\.com|gale(group)?\\.com|ebscohost\\.com|infotrac|histor|archive",
       "strict": true,
       "access": "(ezmyaccount|myaccount)\\.nytimes\\.com|nytimes\\.com/.*(grouppass|corpgrouppass|redeem|activate|passes|subscription/(edu|lib))",
       "names": [
@@ -223,6 +224,7 @@
       "hosts": [
         "wsj.com"
       ],
+      "avoid": "proquest\\.com|newsbank\\.com|gale(group)?\\.com|ebscohost\\.com|infotrac|histor|archive",
       "strict": true,
       "access": "partner\\.wsj\\.com|wsj\\.com/.*(partner|redeem|activate|library)",
       "names": [
@@ -238,6 +240,7 @@
       "hosts": [
         "washingtonpost.com"
       ],
+      "avoid": "proquest\\.com|newsbank\\.com|gale(group)?\\.com|ebscohost\\.com|infotrac|histor|archive",
       "strict": true,
       "access": "washingtonpost\\.com/.*(redeem|partner|library|activate|gift)",
       "names": [

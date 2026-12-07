@@ -8,7 +8,7 @@ import { extract } from './lib/html.mjs'
 import { parseRobots, robotsAllows } from './lib/robots.mjs'
 import { UA, hostOf, pool, readJSON, sleep, writeJSON } from './lib/util.mjs'
 
-export const VERSION = 1
+export const VERSION = 2
 const MAX_PAGES = Number(process.env.CRAWL_MAX_PAGES || 14)
 const CONCURRENCY = Number(process.env.CRAWL_CONCURRENCY || 48)
 const DEADLINE = Date.now() + Number(process.env.CRAWL_MINUTES || 300) * 60000
@@ -171,10 +171,10 @@ export async function crawlSite(seed, nameRe) {
   const seen = new Set()
   const queue = [{ url: seed, score: 100, depth: 0 }]
   const sh = hostOf(seed)
-  if (/lib|bibl/i.test(sh)) {
+  if (!SHARED.test(sh)) {
     try {
       const u = new URL(seed)
-      if (u.pathname.length > 1) queue.push({ url: u.origin + '/', score: 90, depth: 0 })
+      if (u.pathname.length > 1) queue.push({ url: u.origin + '/', score: /lib|bibl/i.test(sh) ? 90 : 50, depth: 0 })
     } catch {}
   }
   let base = sh

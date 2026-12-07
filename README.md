@@ -15,7 +15,7 @@ A US public library card often comes with free ebooks, audiobooks, movies, newsp
 ## How it works
 
 1. **Libraries.** Every public library system and branch comes from the IMLS Public Libraries Survey.
-2. **Websites.** Each library is matched to its website through OpenStreetMap and Wikidata, by name and location.
+2. **Websites.** Each library is matched to its website through OpenStreetMap, Wikidata and Overture Maps places, by name and location.
 3. **Reading.** Once a month a polite bot (`CardWorthBot`) visits each site, follows links that look like eResources or digital library pages, reads up to 14 pages, honors `robots.txt` and waits between requests.
 4. **Detection.** A library counts as offering a service when its pages link to that service's own domain, or clearly name it. The list of services lives in `catalog/perks.json`.
 5. **Prices.** Typical prices for the paid services a library perk can stand in for live in `catalog/prices.json`, each with a source and date.
@@ -75,7 +75,7 @@ Static JSON, no key needed:
 ## Credits
 
 - Library list: IMLS Public Libraries Survey (public domain)
-- Website addresses: © OpenStreetMap contributors (ODbL) and Wikidata (CC0)
+- Website addresses: © OpenStreetMap contributors (ODbL), Wikidata (CC0) and Overture Maps Foundation places data (CDLA Permissive 2.0)
 - ZIP code locations: US Census Bureau Gazetteer files
 
 Code is MIT licensed.

@@ -6,6 +6,7 @@ export function compile(catalog) {
     hostList: p.hosts || [],
     pathRe: p.path ? new RegExp(p.path, 'i') : null,
     accessRe: p.access ? new RegExp(p.access, 'i') : null,
+    avoidRe: p.avoid ? new RegExp(p.avoid, 'i') : null,
     nameRes: (p.names || []).map(r => new RegExp(r, 'i')),
     brandRes: (p.brand || []).map(r => new RegExp(r, 'i')),
     short: p.short || 70
@@ -67,6 +68,7 @@ export function detect(rec, perks) {
     const page = pages[pi] || pages[0] || { url: rec.final || rec.seed, res: false }
     const cands = unwrap(href)
     for (const p of perks) {
+      if (p.avoidRe && (p.avoidRe.test(text || '') || cands.some(c => p.avoidRe.test(c.url)))) continue
       let hit = null
       if (p.hostList.length) {
         for (const c of cands) {

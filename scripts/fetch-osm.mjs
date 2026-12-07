@@ -38,7 +38,10 @@ function tiles(points) {
 
 function query(key) {
   const [s, w, size] = key.split(',').map(Number)
-  return `[out:json][timeout:150][bbox:${s},${w},${s + size},${w + size}];nwr["amenity"="library"];out center tags qt;`
+  const west = Math.max(-180, w)
+  const east = Math.min(180, w + size)
+  const north = Math.min(90, s + size)
+  return `[out:json][timeout:150][bbox:${Math.max(-90, s)},${west},${north},${east}];nwr["amenity"="library"];out center tags qt;`
 }
 
 function shape(elements) {

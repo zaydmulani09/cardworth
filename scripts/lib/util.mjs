@@ -177,7 +177,7 @@ const BAD_HOSTS = [
   'facebook.com', 'fb.com', 'instagram.com', 'twitter.com', 'x.com', 'youtube.com', 'tiktok.com', 'linkedin.com',
   'yelp.com', 'google.com', 'goo.gl', 'maps.app.goo.gl', 'bit.ly', 'wikipedia.org', 'wikidata.org',
   'tripadvisor.com', 'foursquare.com', 'nextdoor.com', 'pinterest.com', 'linktr.ee', 'mapquest.com',
-  'openstreetmap.org', 'apple.com', 'bing.com'
+  'openstreetmap.org', 'apple.com', 'bing.com', 'littlefreelibrary.org', 'beacons.ai', 'linkin.bio'
 ]
 
 export function usableSite(u) {
