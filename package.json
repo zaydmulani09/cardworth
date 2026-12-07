@@ -14,7 +14,7 @@
     "data:build": "node scripts/build-data.mjs"
   },
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",

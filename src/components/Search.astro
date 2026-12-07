@@ -1,0 +1,264 @@
+---
+import Icon from './Icon.astro'
+
+const { id = 'q', label = 'Find your library', placeholder = 'Library name, city or ZIP code', mine = false } = Astro.props
+---
+<form class="search" role="search" data-search action="/state/" autocomplete="off">
+  <label class="sr" for={id}>{label}</label>
+  <div class="search-box">
+    <Icon name="search" />
+    <input
+      id={id}
+      name="q"
+      type="search"
+      placeholder={placeholder}
+      role="combobox"
+      aria-expanded="false"
+      aria-autocomplete="list"
+      aria-controls={`${id}-results`}
+      enterkeyhint="search"
+      spellcheck="false"
+    />
+    <button class="locate" type="button" data-locate aria-label="Find libraries near me">
+      <Icon name="locate" /><span>Near me</span>
+    </button>
+  </div>
+  <ul class="results" id={`${id}-results`} role="listbox" hidden data-results></ul>
+  {mine && <p class="mine" hidden data-mine>Your library: <a href="/"></a></p>}
+</form>
+
+<script>
+  type Lib = [string, string, string, string, number, number]
+  type Out = [string | 0, string, number, number, number]
+  type Index = { states: Record<string, string>; libs: Lib[]; outs: Out[]; libHay?: string[]; libName?: string[]; outHay?: (string | null)[] }
+  type Hit = { i: number; s: number; mi?: number; branch?: string | 0 }
+
+  let indexPromise: Promise<Index> | null = null
+  const zips: Record<string, Promise<Record<string, [number, number]>>> = {}
+
+  const norm = (s: string) =>
+    (s || '')
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/&/g, ' and ')
+      .replace(/\bst\.?\s/g, 'saint ')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+
+  function loadIndex() {
+    if (!indexPromise) {
+      indexPromise = fetch('/search/index.json')
+        .then(r => r.json())
+        .then((d: Index) => {
+          d.libHay = d.libs.map(l => ' ' + norm(`${l[0]} ${l[1]} ${l[2]} ${d.states[l[2]] || ''}`))
+          d.libName = d.libs.map(l => ' ' + norm(l[0]))
+          d.outHay = d.outs.map(o => (o[0] ? ' ' + norm(`${o[0]} ${o[1]} ${d.libs[o[2]][2]} ${d.states[d.libs[o[2]][2]] || ''}`) : null))
+          return d
+        })
+        .catch(e => {
+          indexPromise = null
+          throw e
+        })
+    }
+    return indexPromise
+  }
+
+  function loadZips(prefix: string) {
+    if (!zips[prefix]) zips[prefix] = fetch(`/search/zip/${prefix}.json`).then(r => (r.ok ? r.json() : {})).catch(() => ({}))
+    return zips[prefix]
+  }
+
+  function miles(a: number, b: number, c: number, d: number) {
+    const r = Math.PI / 180
+    const h = Math.sin(((c - a) * r) / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(((d - b) * r) / 2) ** 2
+    return 3958.8 * 2 * Math.asin(Math.sqrt(h))
+  }
+
+  function byText(d: Index, q: string): Hit[] {
+    const toks = norm(q).split(' ').filter(Boolean)
+    if (!toks.length) return []
+    const pre = toks.map(t => ' ' + t)
+    const whole = ' ' + toks.join(' ')
+    const best = new Map<number, Hit>()
+    const score = (hay: string, name: string, pop: number) => {
+      let s = 0
+      for (const t of pre) s += name.includes(t) ? 2 : 1
+      if (name.startsWith(whole)) s += 3
+      else if (name.includes(whole)) s += 1.5
+      return s + Math.log10(pop + 10) / 8
+    }
+    d.libs.forEach((l, i) => {
+      const hay = d.libHay![i]
+      if (!pre.every(t => hay.includes(t))) return
+      best.set(i, { i, s: score(hay, d.libName![i], l[5]) })
+    })
+    d.outs.forEach((o, j) => {
+      const hay = d.outHay![j]
+      if (!hay || !pre.every(t => hay.includes(t))) return
+      const s = score(hay, ' ' + norm(String(o[0])), d.libs[o[2]][5]) - 0.4
+      const cur = best.get(o[2])
+      if (!cur || cur.s < s) best.set(o[2], { i: o[2], s, branch: o[0] })
+    })
+    return [...best.values()].sort((a, b) => b.s - a.s).slice(0, 8)
+  }
+
+  function byPlace(d: Index, lat: number, lon: number): Hit[] {
+    const best = new Map<number, Hit>()
+    for (const o of d.outs) {
+      if (o[3] == null) continue
+      const mi = miles(lat, lon, o[3], o[4])
+      const cur = best.get(o[2])
+      if (!cur || mi < cur.mi!) best.set(o[2], { i: o[2], s: 0, mi, branch: o[0] })
+    }
+    return [...best.values()].sort((a, b) => a.mi! - b.mi!).slice(0, 8)
+  }
+
+  function libHref(l: Lib) {
+    return `/library/${l[2].toLowerCase()}/${l[3]}/`
+  }
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-search]')) {
+    const input = form.querySelector('input')!
+    const list = form.querySelector<HTMLUListElement>('[data-results]')!
+    const locate = form.querySelector<HTMLButtonElement>('[data-locate]')!
+    const mine = form.querySelector<HTMLElement>('[data-mine]')
+    let active = -1
+    let seq = 0
+
+    if (mine) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('cw:mine') || 'null')
+        if (saved?.href && saved?.name) {
+          const a = mine.querySelector('a')!
+          a.href = saved.href
+          a.textContent = saved.name
+          mine.hidden = false
+        }
+      } catch {}
+    }
+
+    const show = (open: boolean) => {
+      list.hidden = !open
+      input.setAttribute('aria-expanded', String(open))
+    }
+
+    const note = (text: string) => {
+      list.replaceChildren()
+      const li = document.createElement('li')
+      li.className = 'note'
+      li.textContent = text
+      list.append(li)
+      active = -1
+      show(true)
+    }
+
+    const render = (d: Index, hits: Hit[], empty: string) => {
+      if (!hits.length) return note(empty)
+      list.replaceChildren()
+      hits.forEach((h, k) => {
+        const l = d.libs[h.i]
+        const li = document.createElement('li')
+        const a = document.createElement('a')
+        a.href = libHref(l)
+        a.id = `${input.id}-opt-${k}`
+        a.setAttribute('role', 'option')
+        const left = document.createElement('span')
+        const name = document.createElement('span')
+        name.className = 'r-name'
+        name.textContent = l[0]
+        const sub = document.createElement('span')
+        sub.className = 'r-sub'
+        const parts: string[] = []
+        if (h.branch && norm(String(h.branch)) !== norm(l[0])) parts.push(String(h.branch))
+        parts.push([l[1], l[2]].filter(Boolean).join(', '))
+        if (h.mi != null) parts.push(h.mi < 0.1 ? 'right here' : `${h.mi < 10 ? h.mi.toFixed(1) : Math.round(h.mi)} mi`)
+        sub.textContent = parts.join(' · ')
+        left.append(name, sub)
+        const right = document.createElement('span')
+        right.className = 'r-n'
+        if (l[4] > 0) {
+          const b = document.createElement('b')
+          b.textContent = String(l[4])
+          right.append(b, document.createElement('br'), l[4] === 1 ? 'perk found' : 'perks found')
+        } else right.textContent = l[4] === 0 ? 'none found yet' : 'not read yet'
+        a.append(left, right)
+        li.append(a)
+        list.append(li)
+      })
+      active = -1
+      show(true)
+    }
+
+    const run = async () => {
+      const q = input.value.trim()
+      const my = ++seq
+      if (!q) return show(false)
+      let d: Index
+      try {
+        d = await loadIndex()
+      } catch {
+        if (my === seq) note('Search is not available right now. Try again in a moment.')
+        return
+      }
+      if (my !== seq) return
+      if (!d.libs.length) return note('Library data is still being gathered. Check back soon.')
+      if (/^\d{1,4}$/.test(q)) return note('Keep typing your 5 digit ZIP code.')
+      if (/^\d{5}(-\d{0,4})?$/.test(q)) {
+        const z = q.slice(0, 5)
+        const table = await loadZips(z.slice(0, 3))
+        if (my !== seq) return
+        const p = table[z]
+        if (!p) return note(`We don't know ZIP code ${z}. Try your city or library name.`)
+        return render(d, byPlace(d, p[0], p[1]), 'No libraries found near there.')
+      }
+      render(d, byText(d, q), 'No matches. Try the city name, or fewer words.')
+    }
+
+    input.addEventListener('input', run)
+    input.addEventListener('focus', () => {
+      loadIndex().catch(() => {})
+      if (input.value.trim()) run()
+    })
+
+    input.addEventListener('keydown', e => {
+      const opts = [...list.querySelectorAll<HTMLAnchorElement>('a[role=option]')]
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!opts.length) return
+        e.preventDefault()
+        active = (active + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length
+        opts.forEach((o, k) => o.setAttribute('aria-selected', String(k === active)))
+        input.setAttribute('aria-activedescendant', opts[active].id)
+        opts[active].scrollIntoView({ block: 'nearest' })
+      } else if (e.key === 'Escape') {
+        show(false)
+      }
+    })
+
+    form.addEventListener('submit', e => {
+      e.preventDefault()
+      const opts = [...list.querySelectorAll<HTMLAnchorElement>('a[role=option]')]
+      const pick = opts[active] || opts[0]
+      if (pick) location.href = pick.href
+      else run()
+    })
+
+    locate.addEventListener('click', () => {
+      if (!navigator.geolocation) return note('Your browser cannot share its location. Try a ZIP code instead.')
+      note('Finding libraries near you...')
+      navigator.geolocation.getCurrentPosition(
+        async pos => {
+          const d = await loadIndex()
+          input.value = ''
+          render(d, byPlace(d, pos.coords.latitude, pos.coords.longitude), 'No libraries found near you.')
+        },
+        () => note('Could not get your location. Try a ZIP code instead.'),
+        { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }
+      )
+    })
+
+    document.addEventListener('click', e => {
+      if (!form.contains(e.target as Node)) show(false)
+    })
+  }
+</script>

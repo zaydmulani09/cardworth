@@ -1,0 +1,153 @@
+---
+import Base from '../../layouts/Base.astro'
+import Search from '../../components/Search.astro'
+import { cardsFor, count, libUrl, load, pct, stateName } from '../../lib/data.js'
+
+export function getStaticPaths() {
+  return Object.keys(load().states).map(st => ({ params: { st: st.toLowerCase() }, props: { st } }))
+}
+
+const { st } = Astro.props
+const { states, perks, perkById } = load()
+const libs = states[st]
+const name = stateName(st)
+const read = libs.filter(l => l.read).length
+const found = libs.filter(l => l.perks.length).length
+const counts = new Map()
+for (const l of libs) for (const id of l.ids) counts.set(id, (counts.get(id) || 0) + 1)
+const top = perks.filter(p => counts.get(p.id)).sort((a, b) => counts.get(b.id) - counts.get(a.id))
+const { statewide } = cardsFor(st)
+const title = `Free things your library card gets you in ${name}`
+const description = `${count(libs.length)} public library systems in ${name}, and the free ebooks, movies, news, courses and more we found on their websites.`
+---
+<Base title={title} description={description}>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/state/">States</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span>
+    </nav>
+    <p class="eyebrow">{st}</p>
+    <h1>Libraries in {name}</h1>
+    <p class="lede">{count(libs.length)} public library {libs.length === 1 ? 'system' : 'systems'}. We read {count(read)} of their websites and found free services at {count(found)}.</p>
+
+    <div class="stats" style="margin-top:1.5rem">
+      <div class="panel stat"><b>{count(libs.length)}</b><span>library systems</span></div>
+      <div class="panel stat"><b>{count(libs.reduce((s, l) => s + l.outlets.length, 0))}</b><span>locations</span></div>
+      <div class="panel stat"><b>{pct(found, read)}%</b><span>of sites we read list free services</span></div>
+      {top[0] && <div class="panel stat"><b>{top[0].name}</b><span>most common, at {count(counts.get(top[0].id))} libraries</span></div>}
+    </div>
+
+    {statewide.length > 0 && (
+      <div class="notice">
+        <b>Live in {name}?</b> {statewide.map(c => c.library).join(', ').replace(/, ([^,]*)$/, ' and $1')} {statewide.length === 1 ? 'gives' : 'give'} free cards to people across the state. <a href="/cards/">See how to get them</a>.
+      </div>
+    )}
+
+    <section class="section">
+      <div class="section-head"><h2>Find yours</h2></div>
+      <div class="toolbar">
+        <input class="field grow" type="search" placeholder={`Filter ${count(libs.length)} libraries by name or city`} aria-label="Filter libraries" data-filter />
+        <select class="field" aria-label="Only libraries with" data-perk>
+          <option value="">Any service</option>
+          {top.map(p => <option value={p.id}>{p.name} ({counts.get(p.id)})</option>)}
+        </select>
+        <select class="field" aria-label="Sort" data-sort>
+          <option value="name">A to Z</option>
+          <option value="most">Most found</option>
+          <option value="pop">Biggest</option>
+        </select>
+      </div>
+      <p class="muted small" data-shown aria-live="polite"></p>
+      <div class="panel table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Library</th><th class="hide-sm">What we found</th><th class="n">Found</th></tr>
+          </thead>
+          <tbody data-rows>
+            {libs.map(l => (
+              <tr data-q={`${l.name} ${l.city || ''} ${l.outlets.map(o => o[0]).join(' ')}`.toLowerCase()} data-p={[...l.ids].join(' ')} data-n={l.perks.length} data-pop={l.pop || 0} data-name={l.name}>
+                <td><a href={libUrl(l)}>{l.name}</a><span class="sub">{l.city}{l.pop > 0 ? ` · serves ${count(l.pop)}` : ''}</span></td>
+                <td class="hide-sm">
+                  {l.perks.length ? (
+                    <span class="dots">
+                      {l.perks.slice(0, 6).map(p => <i>{perkById.get(p[0]).name}</i>)}
+                      {l.perks.length > 6 && <i>+{l.perks.length - 6} more</i>}
+                    </span>
+                  ) : (
+                    <span class="muted small">{l.read ? 'Nothing found on their site' : l.site ? 'Not read yet' : 'No website found'}</span>
+                  )}
+                </td>
+                <td class="n">{l.perks.length || ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {top.length > 0 && (
+      <section class="section">
+        <div class="section-head"><h2>Most common in {name}</h2></div>
+        <div class="chips">
+          {top.map(p => <a class="chip" href={`?perk=${p.id}#main`} data-pick={p.id}>{p.name} <b>{counts.get(p.id)}</b></a>)}
+        </div>
+      </section>
+    )}
+
+    <section class="section">
+      <div class="section-head"><h2>Search every state</h2></div>
+      <Search id="sq" />
+    </section>
+  </div>
+</Base>
+
+<script>
+  const filter = document.querySelector<HTMLInputElement>('[data-filter]')!
+  const perk = document.querySelector<HTMLSelectElement>('[data-perk]')!
+  const sort = document.querySelector<HTMLSelectElement>('[data-sort]')!
+  const body = document.querySelector<HTMLTableSectionElement>('[data-rows]')!
+  const shown = document.querySelector<HTMLElement>('[data-shown]')!
+  const rows = [...body.querySelectorAll<HTMLTableRowElement>('tr')]
+  const params = new URLSearchParams(location.search)
+  if (params.get('perk') && [...perk.options].some(o => o.value === params.get('perk'))) perk.value = params.get('perk')!
+  if (params.get('q')) filter.value = params.get('q')!
+
+  const apply = () => {
+    const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean)
+    const p = perk.value
+    let n = 0
+    for (const r of rows) {
+      const ok = words.every(w => r.dataset.q!.includes(w)) && (!p || r.dataset.p!.split(' ').includes(p))
+      r.hidden = !ok
+      if (ok) n++
+    }
+    const by = sort.value
+    const sorted = [...rows].sort((a, b) =>
+      by === 'most'
+        ? Number(b.dataset.n) - Number(a.dataset.n) || a.dataset.name!.localeCompare(b.dataset.name!)
+        : by === 'pop'
+          ? Number(b.dataset.pop) - Number(a.dataset.pop)
+          : a.dataset.name!.localeCompare(b.dataset.name!)
+    )
+    body.append(...sorted)
+    shown.textContent = n === rows.length ? `Showing all ${n.toLocaleString('en-US')}` : `Showing ${n.toLocaleString('en-US')} of ${rows.length.toLocaleString('en-US')}`
+    const u = new URL(location.href)
+    if (p) u.searchParams.set('perk', p)
+    else u.searchParams.delete('perk')
+    if (filter.value) u.searchParams.set('q', filter.value)
+    else u.searchParams.delete('q')
+    history.replaceState(null, '', u)
+  }
+
+  filter.addEventListener('input', apply)
+  perk.addEventListener('change', apply)
+  sort.addEventListener('change', apply)
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-pick]')) {
+    a.addEventListener('click', e => {
+      e.preventDefault()
+      perk.value = a.dataset.pick!
+      apply()
+      filter.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }
+  apply()
+</script>

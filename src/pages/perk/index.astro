@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro'
+import Icon from '../../components/Icon.astro'
+import { count, load, pct } from '../../lib/data.js'
+
+const { categories, perks, perkCounts, readCount, hasData } = load()
+const max = Math.max(1, ...Object.values(perkCounts))
+---
+<Base title="What a library card unlocks" description="Every free service we look for on US public library websites, from Libby and Kanopy to the New York Times and Mango Languages, and how many libraries offer each.">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><span aria-current="page">What cards unlock</span></nav>
+    <h1>What a library card unlocks</h1>
+    <p class="lede">These are the {perks.length} services we look for on every library website. {hasData ? `Numbers show how many of the ${count(readCount)} library websites we read offer each one.` : 'Numbers show up after the first data pull finishes.'}</p>
+    {categories.map(c => (
+      <section class="section">
+        <div class="section-head"><h2 style="display:flex;gap:.6rem;align-items:center"><span class="icon"><Icon name={c.id} /></span>{c.name}</h2></div>
+        <div class="replace">
+          {perks.filter(p => p.cat === c.id).map(p => (
+            <a class="panel item" href={`/perk/${p.id}/`} style="text-decoration:none;color:inherit">
+              <div class="row"><b>{p.name}</b>{hasData && <span class="muted small">{count(perkCounts[p.id])} libraries</span>}</div>
+              <span class="muted small">{p.blurb}</span>
+              {hasData && <div class="bar" title={`${pct(perkCounts[p.id], readCount)}% of libraries we read`}><i style={`width:${(perkCounts[p.id] / max) * 100}%`}></i></div>}
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>

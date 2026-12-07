@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro'
+import { REPO, load, stateName } from '../lib/data.js'
+
+const { states, hasData } = load()
+const site = Astro.site
+const abs = p => new URL(p, site).toString()
+const sts = Object.keys(states).sort((a, b) => stateName(a).localeCompare(stateName(b)))
+---
+<Base title="Data and API" description="Download CardWorth's library data as JSON: every US public library system, its website and the free services we found on it.">
+  <div class="wrap prose">
+    <nav class="crumbs" aria-label="Breadcrumb"><span aria-current="page">Data and API</span></nav>
+    <h1>Data and API</h1>
+    <p class="lede">Everything on this site is plain JSON you can download or call from your own code. No key needed. It updates when the monthly refresh lands.</p>
+
+    <h2>Files</h2>
+    <ul>
+      <li><a href="/api/meta.json"><code>/api/meta.json</code></a> totals, refresh date and how many libraries have each service</li>
+      <li><a href="/api/perks.json"><code>/api/perks.json</code></a> the services we look for, with counts</li>
+      <li><a href="/api/prices.json"><code>/api/prices.json</code></a> typical prices and their sources</li>
+      <li><a href="/api/cards.json"><code>/api/cards.json</code></a> library cards that people outside the area can get</li>
+      <li><code>/api/libraries/&#123;state&#125;.json</code> every library system in a state, for example <a href="/api/libraries/ca.json"><code>/api/libraries/ca.json</code></a></li>
+    </ul>
+
+    <h2>Example</h2>
+    <pre><code>{`curl ${abs('/api/libraries/ny.json')}`}</code></pre>
+    <p>Each library has its survey ID, name, address, population served, locations, website, when we read it, the pages we read, and a <code>perks</code> list. Each perk is <code>[service id, link, page index, how]</code>, where how is <code>l</code> for a link, <code>n</code> for a mention by name and <code>f</code> for a fix someone reported.</p>
+
+    {hasData && (
+      <>
+        <h2>By state</h2>
+        <p class="chips">
+          {sts.map(st => <a class="chip" href={`/api/libraries/${st.toLowerCase()}.json`}>{st}</a>)}
+        </p>
+      </>
+    )}
+
+    <h2>Use and credit</h2>
+    <p>The code is MIT licensed. Library details come from the IMLS Public Libraries Survey, which is public domain. Some website addresses come from OpenStreetMap, © OpenStreetMap contributors under the ODbL, and from Wikidata under CC0. If you reuse the data, please credit those sources.</p>
+    <p>Want the raw pipeline? It is all in the <a href={REPO}>GitHub repo</a>, and you can run it yourself with Node 22.</p>
+  </div>
+</Base>

@@ -1,0 +1,285 @@
+---
+import Base from '../../../layouts/Base.astro'
+import Calculator from '../../../components/Calculator.astro'
+import Icon from '../../../components/Icon.astro'
+import {
+  REPO,
+  cardsFor,
+  count,
+  coveredItems,
+  groupPerks,
+  issueUrl,
+  libUrl,
+  load,
+  money,
+  nearby,
+  niceDate,
+  shortUrl,
+  stateName,
+  stateUrl,
+  statusLine,
+  worth
+} from '../../../lib/data.js'
+
+export function getStaticPaths() {
+  return load().libraries.map(lib => ({ params: { st: lib.st.toLowerCase(), slug: lib.slug }, props: { lib } }))
+}
+
+const { lib } = Astro.props
+const { meta } = load()
+const groups = groupPerks(lib)
+const items = coveredItems(lib)
+const value = worth(items)
+const status = statusLine(lib)
+const near = nearby(lib, 6)
+const { statewide, nationwide } = cardsFor(lib.st)
+const where = [lib.city, stateName(lib.st)].filter(Boolean).join(', ')
+const branches = lib.outlets.filter(o => o[2] !== 'CE')
+const n = lib.perks.length
+const title = `${lib.name}: what your card gets you`
+const description = n
+  ? `${lib.name} in ${where}: ${n} free ${n === 1 ? 'service' : 'services'} found with a library card, including ${groups.flatMap(g => g.rows).slice(0, 3).map(r => r.perk.name).join(', ')}.`
+  : `See what a library card from ${lib.name} in ${where} gets you, and cards you can get even if you live elsewhere.`
+const fix = issueUrl(
+  `Fix: ${lib.name} (${lib.st})`,
+  `Library: ${lib.name}\nPage: ${new URL(libUrl(lib), Astro.site)}\nLibrary ID: ${lib.id}\n\nWhat is wrong or missing?\n\n\nA link that shows it (for example the library's eResources page):\n`
+)
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'Library',
+  name: lib.name,
+  url: lib.site?.url,
+  telephone: lib.phone || undefined,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: lib.address || undefined,
+    addressLocality: lib.city || undefined,
+    addressRegion: lib.st,
+    postalCode: lib.zip || undefined,
+    addressCountry: 'US'
+  },
+  geo: lib.geo ? { '@type': 'GeoCoordinates', latitude: lib.geo[0], longitude: lib.geo[1] } : undefined
+}
+const typeName = { CE: 'Main library', BR: 'Branch', BS: 'Bookmobile' }
+---
+<Base title={title} description={description} jsonld={jsonld}>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/state/">States</a><span aria-hidden="true">/</span>
+      <a href={stateUrl(lib.st)}>{stateName(lib.st)}</a><span aria-hidden="true">/</span>
+      <span aria-current="page">{lib.name}</span>
+    </nav>
+
+    <header class="lib-head">
+      <div>
+        <h1>{lib.name}</h1>
+        <div class="lib-meta">
+          <span>{where}</span>
+          {lib.pop > 0 && <span>Serves {count(lib.pop)} people</span>}
+          {lib.branches > 0 && <span>{lib.branches + 1} locations</span>}
+        </div>
+        <div class="actions">
+          {lib.site && <a class="btn primary" href={lib.site.url} rel="noopener" target="_blank"><Icon name="external" />Library website</a>}
+          <button class="btn" type="button" data-mine={JSON.stringify({ name: lib.name, href: libUrl(lib) })} aria-pressed="false"><Icon name="star" /><span>Make this my library</span></button>
+          <button class="btn" type="button" data-share><Icon name="share" />Share</button>
+          <span class="share-ok" data-share-ok hidden>Link copied</span>
+        </div>
+      </div>
+    </header>
+
+    {value > 0 && (
+      <section class="panel pad worth" aria-label="Estimated value">
+        <div class="big" data-worth={JSON.stringify(items.filter(i => i.default).map(i => [i.id, i.amount, i.per]))}>{money(value)}<small> a year</small></div>
+        <p>
+          That is what you would pay for {items.filter(i => i.default).map(i => i.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} at typical prices.
+          Your {lib.name} card covers {items.length === 1 ? 'it' : 'them'} for free. <a href="#calc">Work out your own number</a>.
+        </p>
+      </section>
+    )}
+
+    <section class="section" aria-labelledby="found">
+      <div class="section-head">
+        <h2 id="found">{n ? `${n} free ${n === 1 ? 'thing' : 'things'} your card unlocks` : 'What your card unlocks'}</h2>
+        <a class="chip" href={fix}><Icon name="flag" class="i" />Report a fix</a>
+      </div>
+      <p class={`status ${status.kind === 'ok' ? 'ok' : 'warn'}`}>
+        <Icon name={status.kind === 'ok' ? 'check' : 'info'} />
+        <span>{status.text} {status.kind === 'nosite' && <a href={issueUrl(`Website for ${lib.name} (${lib.st})`, `Library: ${lib.name}\nLibrary ID: ${lib.id}\nWebsite: `)}>Know it? Tell us.</a>}</span>
+      </p>
+
+      {groups.map(g => (
+        <div class="perkgroup">
+          <h3><span class="icon"><Icon name={g.cat.id} /></span>{g.cat.name}</h3>
+          <ul class="perks">
+            {g.rows.map(r => (
+              <li class="panel perk">
+                <div class="name">
+                  <a href={r.href} rel="noopener nofollow" target="_blank">{r.perk.name}</a>
+                  {r.perk.by && <span class="by">by {r.perk.by}</span>}
+                  {r.perk.inLibrary && <span class="tag">In the library</span>}
+                  {r.perk.strict && <span class="tag warm">Rules vary</span>}
+                  {r.how === 'n' && <span class="tag">Mentioned</span>}
+                </div>
+                <p>{r.perk.blurb}</p>
+                {r.page && <div class="src">Seen on <a href={r.page} rel="noopener nofollow" target="_blank">{shortUrl(r.page)}</a> · <a href={`/perk/${r.perk.id}/`}>About {r.perk.name}</a></div>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      {n > 0 && <p class="muted small" style="margin-top:1.25rem">We link to what each library links to. Most of these ask for your library card number and PIN when you sign in. Something missing? Libraries often list more on their eResources page. <a href={fix}>Tell us</a> and we will add it.</p>}
+    </section>
+
+    <div class="two section">
+      <div id="calc">
+        {items.length ? (
+          <Calculator items={items} />
+        ) : (
+          <section class="panel pad">
+            <h3>What could you stop paying for?</h3>
+            <p class="muted">We have not found anything here yet that stands in for a paid subscription we track. Other libraries near you, or the cards below, might.</p>
+          </section>
+        )}
+      </div>
+      <aside class="side">
+        <section class="panel pad">
+          <h3>Details</h3>
+          <dl class="facts">
+            {lib.address && <><dt>Address</dt><dd>{lib.address}, {lib.city}, {lib.st} {lib.zip}</dd></>}
+            {lib.phone && <><dt>Phone</dt><dd><a href={`tel:${lib.phone.replace(/[^\d+]/g, '')}`}>{lib.phone}</a></dd></>}
+            {lib.site && <><dt>Website</dt><dd><a href={lib.site.url} rel="noopener" target="_blank">{shortUrl(lib.site.url)}</a></dd></>}
+            {lib.county && <><dt>County</dt><dd>{lib.county}</dd></>}
+            <dt>Library ID</dt><dd>{lib.id}</dd>
+          </dl>
+          {branches.length > 0 && (
+            <details class="more" style="margin-top:1rem">
+              <summary>All {lib.outlets.length} locations</summary>
+              <ul class="list" style="margin-top:.5rem">
+                {lib.outlets.map(o => <li>{o[0]}<span>{[typeName[o[2]] || '', o[1]].filter(Boolean).join(', ')}</span></li>)}
+              </ul>
+            </details>
+          )}
+        </section>
+        {near.length > 0 && (
+          <section class="panel pad">
+            <h3>Nearby libraries</h3>
+            <ul class="list">
+              {near.map(x => (
+                <li>
+                  <a href={libUrl(x.lib)}>{x.lib.name}</a>
+                  <span>{x.mi < 10 ? x.mi.toFixed(1) : Math.round(x.mi)} mi{x.lib.perks.length ? ` · ${x.lib.perks.length} found` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </aside>
+    </div>
+
+    {statewide.length > 0 && (
+      <section class="section">
+        <div class="section-head">
+          <h2>More free cards for people in {stateName(lib.st)}</h2>
+          <a class="chip" href="/cards/">See all</a>
+        </div>
+        <p class="lede">These libraries give free cards to people outside their own city. You can hold more than one card, and each comes with its own ebooks and more.</p>
+        <div class="cardlist">
+          {statewide.map(c => (
+            <article class="panel fcard">
+              <h3>{c.card}</h3>
+              <p class="lib">{c.library}</p>
+              <dl>
+                <dt>Who</dt><dd>{c.who}</dd>
+                <dt>You get</dt><dd>{c.gets}</dd>
+                <dt>Cost</dt><dd>{c.cost}</dd>
+              </dl>
+              <a class="btn" href={c.url} rel="noopener" target="_blank">How to sign up<Icon name="external" /></a>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {nationwide.length > 0 && (
+      <section class="section">
+        <div class="section-head">
+          <h2>Age 12 to 26? You can get these anywhere in the US</h2>
+          <a class="chip" href="/cards/">Details</a>
+        </div>
+        <ul class="list loose panel pad">
+          {nationwide.map(c => (
+            <li><a href={c.url} rel="noopener" target="_blank">{c.library}: {c.card}</a><span>{c.who}</span></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <p class="muted small" style="margin-top:3rem">
+      Library details from the {meta?.survey?.year ? `FY${meta.survey.year} ` : ''}IMLS Public Libraries Survey. {lib.read && `Services found by reading the library's public website on ${niceDate(lib.crawl.at)}.`} <a href="/about/">How this works</a> · <a href={REPO}>Source</a>
+    </p>
+  </div>
+</Base>
+
+<script>
+  const PER: Record<string, number> = { month: 12, '4 weeks': 13, year: 1 }
+  const mineBtn = document.querySelector<HTMLButtonElement>('[data-mine]')
+  if (mineBtn) {
+    const me = JSON.parse(mineBtn.dataset.mine!)
+    const label = mineBtn.querySelector('span')!
+    const sync = () => {
+      let saved = null
+      try {
+        saved = JSON.parse(localStorage.getItem('cw:mine') || 'null')
+      } catch {}
+      const on = saved?.href === me.href
+      mineBtn.setAttribute('aria-pressed', String(on))
+      label.textContent = on ? 'Your library' : 'Make this my library'
+    }
+    mineBtn.addEventListener('click', () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('cw:mine') || 'null')
+        if (saved?.href === me.href) localStorage.removeItem('cw:mine')
+        else localStorage.setItem('cw:mine', JSON.stringify(me))
+      } catch {}
+      sync()
+    })
+    sync()
+  }
+
+  const share = document.querySelector<HTMLButtonElement>('[data-share]')
+  const ok = document.querySelector<HTMLElement>('[data-share-ok]')
+  share?.addEventListener('click', async () => {
+    const data = { title: document.title, url: location.href }
+    if (navigator.share) {
+      try {
+        await navigator.share(data)
+        return
+      } catch {}
+    }
+    try {
+      await navigator.clipboard.writeText(location.href)
+      if (ok) {
+        ok.hidden = false
+        setTimeout(() => (ok.hidden = true), 2000)
+      }
+    } catch {}
+  })
+
+  const worthEl = document.querySelector<HTMLElement>('[data-worth]')
+  if (worthEl) {
+    const items: [string, number, string][] = JSON.parse(worthEl.dataset.worth!)
+    const small = worthEl.querySelector('small')!
+    const draw = () => {
+      let p: Record<string, number> = {}
+      try {
+        p = JSON.parse(localStorage.getItem('cw:prices') || '{}') || {}
+      } catch {}
+      const total = items.reduce((s, [id, amount, per]) => s + (p[id] ?? amount) * (PER[per] || 12), 0)
+      worthEl.firstChild!.textContent = '$' + Math.round(total).toLocaleString('en-US')
+      worthEl.append(small)
+    }
+    document.addEventListener('cw:prices', draw)
+    draw()
+  }
+</script>

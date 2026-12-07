@@ -1,0 +1,60 @@
+---
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import { REPO, load, niceDate, stateName } from '../lib/data.js'
+
+const { cards } = load()
+const byState = new Map()
+for (const c of cards.statewide) {
+  if (!byState.has(c.st)) byState.set(c.st, [])
+  byState.get(c.st).push(c)
+}
+const states = [...byState.keys()].sort((a, b) => stateName(a).localeCompare(stateName(b)))
+---
+<Base title="Library cards anyone can get" description="Free library cards you can get even if you don't live in that city, including Books Unbanned cards for teens and young adults anywhere in the US.">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><span aria-current="page">Cards anyone can get</span></nav>
+    <h1>Library cards anyone can get</h1>
+    <p class="lede">Most libraries only give cards to people who live, work or study in the area they serve. A few big ones give free cards to far more people. You can hold more than one, and apps like Libby let you add several cards at once.</p>
+    <p class="muted small">Each one was checked on the library's own website{cards.checked ? ` on ${niceDate(cards.checked)}` : ''}. Rules change, so read the details before you apply. Know another? <a href={`${REPO}/issues/new?title=${encodeURIComponent('Card anyone can get: ')}`}>Tell us</a>.</p>
+
+    <section class="section">
+      <div class="section-head"><h2>Anywhere in the US, if you are 12 to 26</h2></div>
+      <p class="muted">These are Books Unbanned cards, started by libraries to give young people free access to books that are banned or challenged where they live.</p>
+      <div class="cardlist">
+        {cards.nationwide.map(c => (
+          <article class="panel fcard">
+            <h3>{c.card}</h3>
+            <p class="lib">{c.library}</p>
+            <dl>
+              <dt>Who</dt><dd>{c.who}</dd>
+              <dt>You get</dt><dd>{c.gets}</dd>
+              <dt>Cost</dt><dd>{c.cost}</dd>
+            </dl>
+            <a class="btn" href={c.url} rel="noopener" target="_blank">How to sign up<Icon name="external" /></a>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    {states.map(st => (
+      <section class="section" id={st.toLowerCase()}>
+        <div class="section-head"><h2>Anyone in {stateName(st)}</h2><a class="chip" href={`/state/${st.toLowerCase()}/`}>All {stateName(st)} libraries</a></div>
+        <div class="cardlist">
+          {byState.get(st).map(c => (
+            <article class="panel fcard">
+              <h3>{c.card}</h3>
+              <p class="lib">{c.library}</p>
+              <dl>
+                <dt>Who</dt><dd>{c.who}</dd>
+                <dt>You get</dt><dd>{c.gets}</dd>
+                <dt>Cost</dt><dd>{c.cost}</dd>
+              </dl>
+              <a class="btn" href={c.url} rel="noopener" target="_blank">How to sign up<Icon name="external" /></a>
+            </article>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>

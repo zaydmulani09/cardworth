@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro'
+import Search from '../components/Search.astro'
+---
+<Base title="Page not found" noindex>
+  <div class="wrap" style="padding-block:4rem">
+    <p class="eyebrow">404</p>
+    <h1>This page is overdue.</h1>
+    <p class="lede">We couldn't find that page. It may have moved when the data was refreshed. Try searching for your library.</p>
+    <div style="margin-top:1.5rem"><Search id="nf" /></div>
+  </div>
+</Base>

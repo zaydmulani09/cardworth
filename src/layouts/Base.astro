@@ -1,0 +1,111 @@
+---
+import '../styles/global.css'
+import Icon from '../components/Icon.astro'
+import { REPO, load, niceDate } from '../lib/data.js'
+
+const { title, description, image = '/og.png', noindex = false, jsonld } = Astro.props
+const { meta } = load()
+const site = 'CardWorth'
+const full = title ? `${title} | ${site}` : `${site}: what your library card gets you for free`
+const desc = description || 'Look up any US public library and see the free ebooks, movies, newspapers, courses and more that come with a library card, plus what it could save you.'
+const canonical = new URL(Astro.url.pathname, Astro.site)
+const img = new URL(image, Astro.site)
+const path = Astro.url.pathname
+const nav = [
+  ['/state/', 'States', ''],
+  ['/perk/', 'What cards unlock', 'opt'],
+  ['/cards/', 'Cards anyone can get', ''],
+  ['/about/', 'How it works', 'opt']
+]
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{full}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#f6f1e6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#11131a" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site} />
+    <meta property="og:title" content={title || full} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={img} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
+    <script is:inline>
+      try {
+        var t = localStorage.getItem('cw:theme')
+        if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-head">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="CardWorth home">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="6" width="28" height="20" rx="4" fill="var(--manila-2)" stroke="var(--ink)" stroke-width="2" /><path d="M7 12h11M7 16h7" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" /><circle cx="23.5" cy="19.5" r="4" fill="none" stroke="var(--accent)" stroke-width="2.4" /></svg>
+          CardWorth
+        </a>
+        <nav class="nav" aria-label="Main">
+          {nav.map(([href, label, cls]) => <a class={cls} href={href} aria-current={path.startsWith(href) ? 'page' : undefined}>{label}</a>)}
+          <button class="theme" type="button" aria-label="Switch light or dark mode" data-theme-toggle>
+            <Icon name="sun" class="sun" />
+            <Icon name="moon" class="moon" />
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-foot">
+      <div class="wrap">
+        <div>
+          <a class="brand" href="/">CardWorth</a>
+          <p style="margin-top:.6rem">Free stuff your library card gets you, found by reading public library websites across the US. Free, open source and ad free.</p>
+          <p class="small">{meta?.updated ? `Data refreshed ${niceDate(meta.updated)}. Refreshed monthly.` : 'The first data refresh is running.'}</p>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="/state/">Libraries by state</a></li>
+            <li><a href="/perk/">What cards unlock</a></li>
+            <li><a href="/cards/">Cards anyone can get</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>About</h4>
+          <ul>
+            <li><a href="/about/">How it works</a></li>
+            <li><a href="/data/">Data and API</a></li>
+            <li><a href={REPO}>Source code</a></li>
+            <li><a href={`${REPO}/issues/new`}>Report a mistake</a></li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+    <script>
+      const btn = document.querySelector('[data-theme-toggle]')
+      btn?.addEventListener('click', () => {
+        const root = document.documentElement
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark'
+        if (next === 'dark') root.dataset.theme = 'dark'
+        else delete root.dataset.theme
+        try {
+          localStorage.setItem('cw:theme', next)
+        } catch {}
+      })
+    </script>
+  </body>
+</html>

@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro'
+import { REPO, count, load, money, niceDate } from '../lib/data.js'
+
+const { meta, prices, perks, libraries, readCount, withSite, hasData } = load()
+const pls = 'https://www.imls.gov/research-evaluation/data-collection/public-libraries-survey'
+---
+<Base title="How it works" description="Where CardWorth's library data comes from, how we spot free services on library websites, what the prices mean and how to fix a mistake.">
+  <div class="wrap prose">
+    <nav class="crumbs" aria-label="Breadcrumb"><span aria-current="page">How it works</span></nav>
+    <h1>How CardWorth works</h1>
+    <p class="lede">A library card is free, and it often comes with ebooks, movies, newspapers, courses and more. The trouble is that every library lists these differently, so most people never find out. CardWorth reads library websites so you don't have to.</p>
+
+    <h2>1. Start with every public library</h2>
+    <p>The list of libraries comes from the <a href={pls}>Public Libraries Survey</a> by the Institute of Museum and Library Services{meta?.survey?.year ? `, fiscal year ${meta.survey.year}` : ''}. It covers every public library system in the US and its branches{hasData ? `, ${count(libraries.length)} systems in all` : ''}.</p>
+
+    <h2>2. Find each library's website</h2>
+    <p>The survey does not include websites, so we match each library to its entry in <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and <a href="https://www.wikidata.org/">Wikidata</a> by name and location.{hasData ? ` So far we have a website for ${count(withSite)} of them.` : ''}</p>
+
+    <h2>3. Read the website</h2>
+    <p>Once a month a small bot, CardWorthBot, visits each library's home page and follows the links most likely to lead to its digital library, such as pages called eResources, Online Resources or Databases. It reads up to 14 pages per library, waits between requests and follows each site's robots.txt rules.{hasData ? ` Last time it read ${count(readCount)} sites.` : ''}</p>
+
+    <h2>4. Spot the services</h2>
+    <p>We look for {perks.length} services. A library counts when its pages link to that service's own website, like overdrive.com for Libby or kanopy.com for Kanopy, or clearly name it. When a library names a service but does not link to it, we mark it as mentioned. <a href="/perk/">See the full list</a>.</p>
+
+    <h2>5. Put a number on it</h2>
+    <p>Some of these services stand in for things people pay for. The calculator uses these typical prices. You can change any of them to what you actually pay, and your numbers stay in your browser.</p>
+    <div class="panel table-wrap">
+      <table class="table">
+        <thead><tr><th>Paid service</th><th class="n">Price</th><th class="hide-sm">Source</th></tr></thead>
+        <tbody>
+          {prices.items.map(i => (
+            <tr>
+              <td>{i.name}<span class="sub">{i.what}</span></td>
+              <td class="n">{money(i.amount, true)} / {i.per}<span class="sub">{money(i.yearly)} a year</span></td>
+              <td class="hide-sm"><a href={i.source.url} rel="noopener" target="_blank" style="font-weight:400">{i.source.name}</a></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small" style="margin-top:.6rem">Prices checked {niceDate(prices.checked)}. The headline number on each library page adds up one service per kind, so it does not count both Kindle Unlimited and Audible.</p>
+
+    <h2>What this can't tell you</h2>
+    <ul>
+      <li>If we didn't find something, your library may still have it. Some libraries list services on pages we can't reach, like pages behind a login or inside a catalog.</li>
+      <li>Some services have limits, like a monthly number of borrows, waitlists, or access only inside the library.</li>
+      <li>Some cards only unlock certain services, and a few services need a separate sign up through the library.</li>
+      <li>A library version is not always the same as the paid one. Catalogs and features can differ.</li>
+    </ul>
+
+    <h2>Fix a mistake</h2>
+    <p>Every library page has a Report a fix button. It opens a short form on <a href={`${REPO}/issues`}>GitHub</a>. Fixes go into the data and show up after the next refresh.</p>
+
+    <h2>Privacy</h2>
+    <p>There are no accounts, ads or tracking cookies. Your library, the services you tick and the prices you enter are saved only in your own browser. The Near me button uses your location in your browser to sort nearby libraries, and it is never sent to us.</p>
+
+    <h2>Credits</h2>
+    <ul>
+      <li>Library list: <a href={pls}>IMLS Public Libraries Survey</a>, public domain.</li>
+      <li>Website addresses: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL, and <a href="https://www.wikidata.org/">Wikidata</a>, CC0.</li>
+      <li>ZIP code locations: <a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html">US Census Bureau Gazetteer files</a>.</li>
+      <li>Code: <a href={REPO}>open source on GitHub</a> under the MIT license.</li>
+    </ul>
+  </div>
+</Base>

@@ -1,0 +1,131 @@
+---
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import Search from '../components/Search.astro'
+import { count, coveredItems, load, money, pct, worth } from '../lib/data.js'
+
+const { hasData, libraries, readCount, withPerks, perks, categories, perkCounts, prices, cards, meta } = load()
+const values = libraries.filter(l => l.read).map(l => worth(coveredItems(l))).filter(v => v > 0).sort((a, b) => a - b)
+const median = values.length ? values[Math.floor(values.length / 2)] : 0
+const topByCat = categories.map(c => ({
+  cat: c,
+  perks: perks.filter(p => p.cat === c.id).sort((a, b) => (perkCounts[b.id] || 0) - (perkCounts[a.id] || 0)).slice(0, 4)
+}))
+const replace = [...prices.items].sort((a, b) => b.libraries - a.libraries)
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'CardWorth',
+  url: Astro.site?.toString(),
+  description: 'See everything your US public library card gets you for free, and what it could replace.'
+}
+---
+<Base jsonld={jsonld}>
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Free with a library card</p>
+        <h1>Your library card is worth <em>more</em> than you think.</h1>
+        <p class="lede">Look up any US public library and see the free ebooks, movies, newspapers, courses and more that come with a card. Then see what it could save you.</p>
+        <div style="margin-top:1.75rem">
+          <Search mine />
+        </div>
+      </div>
+      <div aria-hidden="true">
+        <div class="libcard">
+          <div class="top"><span>Public Library</span><span>No. 0001</span></div>
+          <div class="title">Library Card</div>
+          <div class="barcode"></div>
+          <div class="num">2 9 0 0 0 1 2 6</div>
+          <div class="stamp">
+            {median ? (
+              <><small>Typical value</small><b>{money(median)}</b><small>a year</small></>
+            ) : (
+              <><small>Costs</small><b>$0</b><small>to join</small></>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+    {median > 0 && <p class="muted small" style="max-width:40em">Typical value is the median, across the {count(values.length)} libraries where we found at least one, of what their free services would cost you as paid subscriptions.</p>}
+
+    {hasData ? (
+      <div class="stats section" style="padding-top:2rem">
+        <div class="panel stat"><b>{count(libraries.length)}</b><span>public library systems</span></div>
+        <div class="panel stat"><b>{count(readCount)}</b><span>library websites read</span></div>
+        <div class="panel stat"><b>{count(withPerks)}</b><span>with free services we track</span></div>
+        <div class="panel stat"><b>{perks.length}</b><span>kinds of free stuff we look for</span></div>
+      </div>
+    ) : (
+      <div class="notice">The first nationwide data pull is running right now. Library pages and search show up here as soon as it finishes.</div>
+    )}
+
+    <section class="section">
+      <div class="section-head">
+        <h2>What a card can get you</h2>
+        <a class="chip" href="/perk/">All {perks.length} <Icon name="arrow" class="i" /></a>
+      </div>
+      <div class="grid cats">
+        {topByCat.map(({ cat, perks: list }) => (
+          <div class="panel cat">
+            <h3><span style="display:flex;gap:.6rem;align-items:center"><span class="icon"><Icon name={cat.id} /></span>{cat.name}</span></h3>
+            <ul>
+              {list.map(p => (
+                <li><a href={`/perk/${p.id}/`}>{p.name}</a>{hasData && <span>{count(perkCounts[p.id] || 0)}</span>}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {hasData && <p class="muted small" style="margin-top:.8rem">Numbers are how many library systems we found offering each one.</p>}
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>What it could replace</h2>
+      </div>
+      <p class="lede">Paid subscriptions that a library service can stand in for, at typical prices. Open your library's page to tick what you pay for and see your own number.</p>
+      <div class="replace" style="margin-top:1.25rem">
+        {replace.map(i => (
+          <div class="panel item">
+            <div class="row"><b>{i.name}</b><span class="money">{money(i.yearly)}/yr</span></div>
+            <span class="muted small">{i.what}. Free instead with {i.replacedBy.map(id => perks.find(p => p.id === id)?.name).join(', ').replace(/, ([^,]*)$/, ' or $1')}.</span>
+            {hasData && (
+              <>
+                <div class="bar"><i style={`width:${pct(i.libraries, readCount)}%`}></i></div>
+                <span class="muted small">{pct(i.libraries, readCount)}% of libraries we read offer a stand-in</span>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>How it works</h2><a class="chip" href="/about/">The details</a></div>
+      <ol class="steps">
+        <li class="panel"><b>Every public library.</b><br /><span class="muted">We start from the federal survey of every US public library system{hasData ? `, all ${count(libraries.length)} of them` : ''}.</span></li>
+        <li class="panel"><b>We read their websites.</b><br /><span class="muted">Each month a polite bot reads each library's digital library pages, the way you would.</span></li>
+        <li class="panel"><b>We spot the good stuff.</b><br /><span class="muted">Links to Libby, Kanopy, LinkedIn Learning, newspapers and {perks.length - 4} more services get matched and checked.</span></li>
+        <li class="panel"><b>You see what it's worth.</b><br /><span class="muted">Tick what you pay for now and see what you could cancel. Nothing leaves your browser.</span></li>
+      </ol>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>No card where you live? Get one anyway</h2><a class="chip" href="/cards/">See all</a></div>
+      <p class="lede">Some big libraries give free cards to people across their state. If you are 12 to 26, {cards.nationwide.length} libraries will give you a card wherever you live in the US.</p>
+      <div class="chips" style="margin-top:1rem">
+        {cards.nationwide.map(c => <a class="chip" href="/cards/">{c.library}<b>{c.card}</b></a>)}
+        {[...new Set(cards.statewide.map(c => c.st))].map(st => <a class="chip" href={`/cards/#${st.toLowerCase()}`}>Anyone in {st}</a>)}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="panel pad" style="display:grid;gap:1rem;justify-items:start">
+        <h2 style="margin:0">Find out what yours is worth</h2>
+        <p class="muted" style="margin:0">Search by library name, city or ZIP code.{meta?.updated ? ' Data is refreshed every month.' : ''}</p>
+        <div style="width:100%"><Search id="q2" /></div>
+      </div>
+    </section>
+  </div>
+</Base>

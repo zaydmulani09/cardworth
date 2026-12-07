@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro'
+import Search from '../../components/Search.astro'
+import { count, load, pct, stateName, stateUrl } from '../../lib/data.js'
+
+const { states, hasData } = load()
+const rows = Object.entries(states)
+  .map(([st, libs]) => ({ st, n: libs.length, read: libs.filter(l => l.read).length, found: libs.filter(l => l.perks.length).length }))
+  .sort((a, b) => stateName(a.st).localeCompare(stateName(b.st)))
+---
+<Base title="Libraries by state" description="Browse every US public library system by state and see what each library card unlocks for free.">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><span aria-current="page">States</span></nav>
+    <h1>Libraries by state</h1>
+    <p class="lede">Pick a state to see every public library system in it, or search for yours.</p>
+    <div style="margin:1.5rem 0 2.5rem"><Search /></div>
+    {hasData ? (
+      <div class="states">
+        {rows.map(r => (
+          <a href={stateUrl(r.st)} title={`${r.found} of ${r.read} library websites we read list free services`}>
+            {stateName(r.st)}<span>{count(r.n)} · {pct(r.found, r.read)}%</span>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <div class="panel empty">The first nationwide data pull is running. States will show up here when it finishes.</div>
+    )}
+    {hasData && <p class="muted small" style="margin-top:1rem">Number of library systems, then the share of the websites we read that list free services.</p>}
+  </div>
+</Base>

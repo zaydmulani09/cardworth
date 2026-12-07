@@ -1,0 +1,98 @@
+---
+import { load, money } from '../lib/data.js'
+
+const { items, title = 'What could you stop paying for?' } = Astro.props
+const { perkById } = load()
+const perLabel = { month: 'mo', '4 weeks': '4 wk', year: 'yr' }
+---
+<section class="panel pad calc" data-calc>
+  <h3>{title}</h3>
+  <p class="muted small">Tick what you pay for now. Prices are typical list prices, so change any of them to what you actually pay. Your choices stay on this device.</p>
+  <ul>
+    {items.map(i => (
+      <li data-item={i.id} data-amount={i.amount} data-per={i.per}>
+        <input type="checkbox" id={`c-${i.id}`} aria-describedby={`d-${i.id}`} />
+        <label for={`c-${i.id}`}>
+          <b>{i.name}</b>
+          <span class="what" id={`d-${i.id}`}>
+            {i.what}. Instead use {i.by.map(id => perkById.get(id).name).join(' or ')}. <a href={i.source.url} rel="noopener" target="_blank">Price source</a>
+          </span>
+        </label>
+        <span class="price">
+          $<input type="number" inputmode="decimal" min="0" step="0.01" value={i.amount} aria-label={`What you pay for ${i.name} per ${i.per}`} />
+          / {perLabel[i.per] || i.per}
+        </span>
+      </li>
+    ))}
+  </ul>
+  <div class="total">
+    <span>
+      <span class="muted">You could save</span><br />
+      <output data-total aria-live="polite">{money(0)}</output> <span class="muted">a year</span>
+    </span>
+    <button class="reset" type="button" data-reset>Reset prices</button>
+  </div>
+</section>
+
+<script>
+  const PER: Record<string, number> = { month: 12, '4 weeks': 13, year: 1 }
+  const read = (k: string, d: any) => {
+    try {
+      return JSON.parse(localStorage.getItem(k) || 'null') ?? d
+    } catch {
+      return d
+    }
+  }
+  const write = (k: string, v: any) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v))
+    } catch {}
+  }
+  const fmt = (n: number) => '$' + Math.round(n).toLocaleString('en-US')
+
+  for (const calc of document.querySelectorAll<HTMLElement>('[data-calc]')) {
+    const rows = [...calc.querySelectorAll<HTMLLIElement>('li[data-item]')]
+    const out = calc.querySelector<HTMLOutputElement>('[data-total]')!
+    const prices: Record<string, number> = read('cw:prices', {})
+    const ticked: string[] = read('cw:ticked', [])
+
+    const update = () => {
+      let sum = 0
+      const p: Record<string, number> = read('cw:prices', {})
+      const t = new Set<string>(read('cw:ticked', []))
+      for (const li of rows) {
+        const id = li.dataset.item!
+        const box = li.querySelector<HTMLInputElement>('input[type=checkbox]')!
+        const val = li.querySelector<HTMLInputElement>('input[type=number]')!
+        const amount = Math.max(0, Number(val.value) || 0)
+        if (amount !== Number(li.dataset.amount)) p[id] = amount
+        else delete p[id]
+        if (box.checked) t.add(id)
+        else t.delete(id)
+        li.classList.toggle('on', box.checked)
+        if (box.checked) sum += amount * (PER[li.dataset.per!] || 12)
+      }
+      write('cw:prices', p)
+      write('cw:ticked', [...t])
+      out.textContent = fmt(sum)
+      document.dispatchEvent(new CustomEvent('cw:prices'))
+    }
+
+    for (const li of rows) {
+      const id = li.dataset.item!
+      const box = li.querySelector<HTMLInputElement>('input[type=checkbox]')!
+      const val = li.querySelector<HTMLInputElement>('input[type=number]')!
+      if (prices[id] != null) val.value = String(prices[id])
+      box.checked = ticked.includes(id)
+      box.addEventListener('change', update)
+      val.addEventListener('input', update)
+    }
+
+    calc.querySelector('[data-reset]')?.addEventListener('click', () => {
+      for (const li of rows) li.querySelector<HTMLInputElement>('input[type=number]')!.value = li.dataset.amount!
+      update()
+    })
+
+    update()
+  }
+</script>

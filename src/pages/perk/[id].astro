@@ -1,0 +1,102 @@
+---
+import Base from '../../layouts/Base.astro'
+import Icon from '../../components/Icon.astro'
+import Search from '../../components/Search.astro'
+import { count, libUrl, load, money, pct, stateName, stateUrl } from '../../lib/data.js'
+
+export function getStaticPaths() {
+  return load().perks.map(p => ({ params: { id: p.id }, props: { perk: p } }))
+}
+
+const { perk } = Astro.props
+const { libraries, readCount, catById, prices, hasData, perks } = load()
+const cat = catById.get(perk.cat)
+const have = libraries.filter(l => l.ids.has(perk.id))
+const byState = new Map()
+for (const l of have) byState.set(l.st, (byState.get(l.st) || 0) + 1)
+const states = [...byState.entries()].sort((a, b) => b[1] - a[1])
+const biggest = [...have].sort((a, b) => (b.pop || 0) - (a.pop || 0)).slice(0, 12)
+const replaces = prices.items.filter(i => i.replacedBy.includes(perk.id))
+const related = perks.filter(p => p.cat === perk.cat && p.id !== perk.id)
+const title = `Get ${perk.name} free with a library card`
+const description = `${perk.blurb} We found ${perk.name} at ${count(have.length)} US public libraries. See which ones.`
+---
+<Base title={title} description={description}>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/perk/">What cards unlock</a><span aria-hidden="true">/</span><span aria-current="page">{perk.name}</span>
+    </nav>
+    <p class="eyebrow">{cat?.name}</p>
+    <h1>{perk.name}{perk.by && <span class="muted" style="font-size:.5em;font-family:var(--sans);font-weight:400"> by {perk.by}</span>}</h1>
+    <p class="lede">{perk.blurb}</p>
+    <div class="chips" style="margin-bottom:1.5rem">
+      {perk.inLibrary && <span class="tag">Usually only inside the library</span>}
+      {perk.strict && <span class="tag warm">Each library sets its own access rules</span>}
+    </div>
+
+    {hasData && (
+      <div class="stats">
+        <div class="panel stat"><b>{count(have.length)}</b><span>libraries we found it at</span></div>
+        <div class="panel stat"><b>{pct(have.length, readCount)}%</b><span>of library websites we read</span></div>
+        <div class="panel stat"><b>{states.length}</b><span>states and territories</span></div>
+      </div>
+    )}
+
+    {replaces.length > 0 && (
+      <section class="section">
+        <div class="section-head"><h2>What it can stand in for</h2></div>
+        <div class="replace">
+          {replaces.map(i => (
+            <div class="panel item">
+              <div class="row"><b>{i.name}</b><span class="money">{money(i.yearly)}/yr</span></div>
+              <span class="muted small">{i.what}. {money(i.amount, true)} per {i.per}, per <a href={i.source.url} rel="noopener" target="_blank">{i.source.name}</a>.</span>
+            </div>
+          ))}
+        </div>
+        <p class="muted small" style="margin-top:.8rem">A library version is not always identical to the paid one. It may have a smaller catalog, waitlists or monthly limits.</p>
+      </section>
+    )}
+
+    <section class="section">
+      <div class="section-head"><h2>Does your library have it?</h2></div>
+      <Search id="pq" />
+    </section>
+
+    {states.length > 0 && (
+      <section class="section two">
+        <div>
+          <div class="section-head"><h2>By state</h2></div>
+          <div class="panel table-wrap">
+            <table class="table">
+              <thead><tr><th>State</th><th class="n">Libraries</th></tr></thead>
+              <tbody>
+                {states.map(([st, n]) => (
+                  <tr><td><a href={`${stateUrl(st)}?perk=${perk.id}`}>{stateName(st)}</a></td><td class="n">{count(n)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <aside class="side">
+          <section class="panel pad">
+            <h3>Biggest libraries with it</h3>
+            <ul class="list">
+              {biggest.map(l => <li><a href={libUrl(l)}>{l.name}</a><span>{l.st}</span></li>)}
+            </ul>
+          </section>
+        </aside>
+      </section>
+    )}
+
+    {hasData && have.length === 0 && <div class="panel empty" style="margin-top:2rem">We have not found {perk.name} on any library website yet.</div>}
+
+    <section class="section">
+      <div class="section-head"><h2>Also in {cat?.name.toLowerCase()}</h2></div>
+      <div class="chips">
+        {related.map(p => <a class="chip" href={`/perk/${p.id}/`}>{p.name}</a>)}
+      </div>
+    </section>
+
+    <p class="muted small" style="margin-top:3rem"><Icon name="info" class="i" /> We count a library when its website links to {perk.hosts?.length ? perk.hosts.join(' or ') : `its ${perk.name.toLowerCase()} page`}{perk.brand || perk.names ? `, or clearly names ${perk.name}` : ''}. <a href="/about/">More on how this works</a>.</p>
+  </div>
+</Base>
