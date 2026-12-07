@@ -1,0 +1,623 @@
+{
+  "categories": [
+    {
+      "id": "books",
+      "name": "Ebooks and audiobooks"
+    },
+    {
+      "id": "video",
+      "name": "Movies and TV"
+    },
+    {
+      "id": "music",
+      "name": "Music"
+    },
+    {
+      "id": "news",
+      "name": "News and magazines"
+    },
+    {
+      "id": "learning",
+      "name": "Courses and skills"
+    },
+    {
+      "id": "tutoring",
+      "name": "Tutoring and test prep"
+    },
+    {
+      "id": "languages",
+      "name": "Languages"
+    },
+    {
+      "id": "kids",
+      "name": "Kids"
+    },
+    {
+      "id": "home",
+      "name": "Home, car and shopping"
+    },
+    {
+      "id": "money",
+      "name": "Money and investing"
+    },
+    {
+      "id": "family",
+      "name": "Family history"
+    },
+    {
+      "id": "borrow",
+      "name": "Borrow more than books"
+    }
+  ],
+  "perks": [
+    {
+      "id": "libby",
+      "name": "Libby",
+      "by": "OverDrive",
+      "cat": "books",
+      "blurb": "Borrow ebooks, audiobooks and magazines in the free Libby app.",
+      "hosts": [
+        "overdrive.com",
+        "libbyapp.com"
+      ],
+      "brand": [
+        "^libby$",
+        "^libby\\s*(app|by overdrive|[/(-]\\s*overdrive|and overdrive|&\\s*overdrive)",
+        "\\blibby app\\b",
+        "\\boverdrive\\b",
+        "\\b(with|in|on|from|using) (the )?libby\\b",
+        "^(ebooks?|audiobooks?|e-?audiobooks?|digital books)\\b.{0,30}\\blibby\\b"
+      ],
+      "names": [
+        "\\blibby\\b"
+      ]
+    },
+    {
+      "id": "hoopla",
+      "name": "hoopla",
+      "cat": "books",
+      "blurb": "Borrow ebooks, audiobooks, comics, movies and TV with no waitlist. Your library sets a monthly limit.",
+      "hosts": [
+        "hoopladigital.com",
+        "hoopla.com"
+      ],
+      "brand": [
+        "\\bhoopla\\b"
+      ]
+    },
+    {
+      "id": "cloudlibrary",
+      "name": "cloudLibrary",
+      "cat": "books",
+      "blurb": "Borrow ebooks and audiobooks in the cloudLibrary app.",
+      "hosts": [
+        "yourcloudlibrary.com"
+      ],
+      "brand": [
+        "\\bcloud ?library\\b"
+      ]
+    },
+    {
+      "id": "boundless",
+      "name": "Boundless",
+      "by": "Baker & Taylor",
+      "cat": "books",
+      "blurb": "Borrow ebooks and audiobooks in the Boundless app.",
+      "hosts": [
+        "boundless.baker-taylor.com",
+        "axis360.baker-taylor.com"
+      ],
+      "names": [
+        "^boundless\\b",
+        "\\baxis ?360\\b"
+      ]
+    },
+    {
+      "id": "palace",
+      "name": "Palace",
+      "by": "The Palace Project",
+      "cat": "books",
+      "blurb": "Borrow ebooks and audiobooks in the Palace app.",
+      "hosts": [
+        "thepalaceproject.org"
+      ],
+      "brand": [
+        "\\bpalace project\\b",
+        "\\bpalace app\\b"
+      ]
+    },
+    {
+      "id": "comicsplus",
+      "name": "Comics Plus",
+      "cat": "books",
+      "blurb": "Read comics, graphic novels and manga.",
+      "hosts": [
+        "comicsplusapp.com"
+      ],
+      "brand": [
+        "\\bcomics ?plus\\b"
+      ]
+    },
+    {
+      "id": "kanopy",
+      "name": "Kanopy",
+      "cat": "video",
+      "blurb": "Stream films, documentaries and classics, plus shows for kids.",
+      "hosts": [
+        "kanopy.com",
+        "kanopystreaming.com"
+      ],
+      "brand": [
+        "\\bkanopy\\b"
+      ]
+    },
+    {
+      "id": "freegal",
+      "name": "Freegal Music",
+      "cat": "music",
+      "blurb": "Stream and download songs.",
+      "hosts": [
+        "freegalmusic.com"
+      ],
+      "brand": [
+        "\\bfreegal\\b"
+      ]
+    },
+    {
+      "id": "medici",
+      "name": "medici.tv",
+      "cat": "music",
+      "blurb": "Stream classical concerts, operas and ballets.",
+      "hosts": [
+        "medici.tv"
+      ],
+      "brand": [
+        "\\bmedici\\.?tv\\b"
+      ]
+    },
+    {
+      "id": "naxos",
+      "name": "Naxos Music Library",
+      "cat": "music",
+      "blurb": "Stream classical and jazz recordings.",
+      "hosts": [
+        "naxosmusiclibrary.com"
+      ],
+      "brand": [
+        "\\bnaxos music\\b"
+      ]
+    },
+    {
+      "id": "qello",
+      "name": "Stingray Qello",
+      "cat": "music",
+      "blurb": "Stream concert films and music documentaries.",
+      "hosts": [
+        "qello.com"
+      ],
+      "brand": [
+        "\\bqello\\b"
+      ]
+    },
+    {
+      "id": "nyt",
+      "name": "The New York Times",
+      "cat": "news",
+      "blurb": "Read the Times online for free. Access rules vary by library.",
+      "hosts": [
+        "nytimes.com"
+      ],
+      "strict": true,
+      "access": "(ezmyaccount|myaccount)\\.nytimes\\.com|nytimes\\.com/.*(grouppass|corpgrouppass|redeem|activate|passes|subscription/(edu|lib))",
+      "names": [
+        "\\bnew york times\\b",
+        "^nyt\\b",
+        "\\bnytimes\\b"
+      ]
+    },
+    {
+      "id": "wsj",
+      "name": "The Wall Street Journal",
+      "cat": "news",
+      "blurb": "Read the Journal online for free. Access rules vary by library.",
+      "hosts": [
+        "wsj.com"
+      ],
+      "strict": true,
+      "access": "partner\\.wsj\\.com|wsj\\.com/.*(partner|redeem|activate|library)",
+      "names": [
+        "\\bwall street journal\\b",
+        "^wsj\\b"
+      ]
+    },
+    {
+      "id": "wapo",
+      "name": "The Washington Post",
+      "cat": "news",
+      "blurb": "Read the Post online for free. Access rules vary by library.",
+      "hosts": [
+        "washingtonpost.com"
+      ],
+      "strict": true,
+      "access": "washingtonpost\\.com/.*(redeem|partner|library|activate|gift)",
+      "names": [
+        "\\bwashington post\\b"
+      ]
+    },
+    {
+      "id": "pressreader",
+      "name": "PressReader",
+      "cat": "news",
+      "blurb": "Read thousands of newspapers and magazines from around the world.",
+      "hosts": [
+        "pressreader.com"
+      ],
+      "brand": [
+        "\\bpress ?reader\\b"
+      ]
+    },
+    {
+      "id": "flipster",
+      "name": "Flipster",
+      "cat": "news",
+      "blurb": "Read popular magazines online.",
+      "hosts": [
+        "flipster.ebsco.com"
+      ],
+      "brand": [
+        "\\bflipster\\b"
+      ]
+    },
+    {
+      "id": "linkedin",
+      "name": "LinkedIn Learning",
+      "cat": "learning",
+      "blurb": "Video courses on business, tech and creative skills.",
+      "hosts": [
+        "linkedin.com",
+        "lynda.com"
+      ],
+      "path": "^/(learning|portal)",
+      "brand": [
+        "\\blinked ?in learning\\b",
+        "\\blynda\\.com\\b"
+      ]
+    },
+    {
+      "id": "udemy",
+      "name": "Udemy",
+      "by": "Gale Presents",
+      "cat": "learning",
+      "blurb": "Thousands of video courses on tech, business and more.",
+      "hosts": [
+        "gale.udemy.com"
+      ],
+      "names": [
+        "\\budemy\\b"
+      ]
+    },
+    {
+      "id": "universalclass",
+      "name": "Universal Class",
+      "cat": "learning",
+      "blurb": "Online courses with instructors, many with certificates.",
+      "hosts": [
+        "universalclass.com"
+      ],
+      "brand": [
+        "\\buniversal ?class\\b"
+      ]
+    },
+    {
+      "id": "galecourses",
+      "name": "Gale Courses",
+      "cat": "learning",
+      "blurb": "Instructor-led online courses.",
+      "hosts": [
+        "education.gale.com"
+      ],
+      "names": [
+        "\\bgale courses\\b"
+      ]
+    },
+    {
+      "id": "creativebug",
+      "name": "Creativebug",
+      "cat": "learning",
+      "blurb": "Video classes for art, sewing, knitting, crafts and more.",
+      "hosts": [
+        "creativebug.com"
+      ],
+      "brand": [
+        "\\bcreative ?bug\\b"
+      ]
+    },
+    {
+      "id": "learningexpress",
+      "name": "LearningExpress",
+      "cat": "tutoring",
+      "blurb": "Practice tests and prep for school, college and careers.",
+      "hosts": [
+        "learningexpresshub.com",
+        "learnatest.com"
+      ],
+      "brand": [
+        "\\blearning ?express\\b"
+      ]
+    },
+    {
+      "id": "petersons",
+      "name": "Peterson's Test Prep",
+      "cat": "tutoring",
+      "blurb": "Test prep and college search tools.",
+      "hosts": [
+        "petersons.com",
+        "petersonsdatabases.com"
+      ],
+      "names": [
+        "\\bpeterson'?s\\b"
+      ]
+    },
+    {
+      "id": "brainfuse",
+      "name": "Brainfuse",
+      "cat": "tutoring",
+      "blurb": "Live online tutoring and job search help.",
+      "hosts": [
+        "brainfuse.com"
+      ],
+      "brand": [
+        "\\bbrainfuse\\b"
+      ],
+      "names": [
+        "\\bhelp ?now\\b",
+        "\\bjob ?now\\b"
+      ]
+    },
+    {
+      "id": "tutorcom",
+      "name": "Tutor.com",
+      "cat": "tutoring",
+      "blurb": "Live online tutoring for students.",
+      "hosts": [
+        "tutor.com"
+      ],
+      "brand": [
+        "\\btutor\\.com\\b"
+      ]
+    },
+    {
+      "id": "mango",
+      "name": "Mango Languages",
+      "cat": "languages",
+      "blurb": "Learn a new language with short daily lessons.",
+      "hosts": [
+        "mangolanguages.com"
+      ],
+      "brand": [
+        "\\bmango languages?\\b"
+      ],
+      "names": [
+        "^mango\\b"
+      ]
+    },
+    {
+      "id": "transparent",
+      "name": "Transparent Language",
+      "cat": "languages",
+      "blurb": "Learn a new language online.",
+      "hosts": [
+        "transparent.com"
+      ],
+      "brand": [
+        "\\btransparent language\\b"
+      ]
+    },
+    {
+      "id": "pronunciator",
+      "name": "Pronunciator",
+      "cat": "languages",
+      "blurb": "Learn a new language online.",
+      "hosts": [
+        "pronunciator.com"
+      ],
+      "brand": [
+        "\\bpronunciator\\b"
+      ]
+    },
+    {
+      "id": "rosetta",
+      "name": "Rosetta Stone",
+      "cat": "languages",
+      "blurb": "Learn a new language with Rosetta Stone lessons.",
+      "hosts": [
+        "rosettastone.com"
+      ],
+      "names": [
+        "\\brosetta stone\\b"
+      ]
+    },
+    {
+      "id": "tumblebooks",
+      "name": "TumbleBooks",
+      "cat": "kids",
+      "blurb": "Animated, read-along picture books for kids.",
+      "hosts": [
+        "tumblebooks.com",
+        "tumblebooklibrary.com"
+      ],
+      "brand": [
+        "\\btumble ?books?\\b"
+      ]
+    },
+    {
+      "id": "abcmouse",
+      "name": "ABCmouse",
+      "cat": "kids",
+      "blurb": "Learning games and activities for young kids.",
+      "hosts": [
+        "abcmouse.com"
+      ],
+      "brand": [
+        "\\babc ?mouse\\b"
+      ]
+    },
+    {
+      "id": "bookflix",
+      "name": "BookFlix",
+      "cat": "kids",
+      "blurb": "Video storybooks paired with nonfiction ebooks for kids.",
+      "hosts": [
+        "bookflix.digital.scholastic.com"
+      ],
+      "brand": [
+        "\\bbookflix\\b"
+      ]
+    },
+    {
+      "id": "consumerreports",
+      "name": "Consumer Reports",
+      "cat": "home",
+      "blurb": "Product ratings and reviews before you buy.",
+      "hosts": [
+        "consumerreports.org"
+      ],
+      "strict": true,
+      "names": [
+        "\\bconsumer reports\\b"
+      ]
+    },
+    {
+      "id": "chilton",
+      "name": "ChiltonLibrary",
+      "cat": "home",
+      "blurb": "Repair and maintenance guides for your car.",
+      "hosts": [
+        "chiltonlibrary.com"
+      ],
+      "brand": [
+        "\\bchilton ?library\\b",
+        "^chilton$",
+        "\\bchilton('s)? (auto|car|repair|manuals?)\\b"
+      ],
+      "names": [
+        "\\bchilton\\b"
+      ]
+    },
+    {
+      "id": "valueline",
+      "name": "Value Line",
+      "cat": "money",
+      "blurb": "Research and ratings for stocks and funds.",
+      "hosts": [
+        "valueline.com"
+      ],
+      "names": [
+        "\\bvalue ?line\\b"
+      ]
+    },
+    {
+      "id": "morningstar",
+      "name": "Morningstar Investment Research Center",
+      "cat": "money",
+      "blurb": "Research stocks, mutual funds and ETFs.",
+      "hosts": [
+        "morningstar.com",
+        "morningstarirc.com"
+      ],
+      "strict": true,
+      "access": "library\\.morningstar\\.com|morningstarirc|morningstar\\.com/.*(library|irc)",
+      "names": [
+        "\\bmorningstar\\b"
+      ]
+    },
+    {
+      "id": "ancestry",
+      "name": "Ancestry Library Edition",
+      "cat": "family",
+      "blurb": "Search family history records. Usually only on library computers or Wi-Fi.",
+      "hosts": [
+        "ancestrylibrary.com",
+        "ancestrylibraryedition.com",
+        "ancestrylibrary.proquest.com"
+      ],
+      "names": [
+        "\\bancestry\\b"
+      ],
+      "inLibrary": true
+    },
+    {
+      "id": "heritagequest",
+      "name": "HeritageQuest",
+      "cat": "family",
+      "blurb": "Search census records and family histories from home.",
+      "hosts": [
+        "heritagequestonline.com"
+      ],
+      "brand": [
+        "\\bheritage ?quest\\b"
+      ]
+    },
+    {
+      "id": "myheritage",
+      "name": "MyHeritage Library Edition",
+      "cat": "family",
+      "blurb": "Search family history records. Often only on library computers.",
+      "hosts": [
+        "myheritagelibraryedition.com"
+      ],
+      "names": [
+        "\\bmy ?heritage\\b"
+      ],
+      "inLibrary": true
+    },
+    {
+      "id": "passes",
+      "name": "Museum and park passes",
+      "cat": "borrow",
+      "blurb": "Free or discounted passes to local museums, parks and attractions.",
+      "hosts": [
+        "assabetinteractive.com",
+        "tixkeeper.com"
+      ],
+      "brand": [
+        "\\bmuseum (and |& )?(park |attraction )?pass(es)?\\b",
+        "\\bculture ?pass\\b",
+        "\\bdiscover (&|and) go\\b",
+        "\\b(state )?park pass(es)?\\b",
+        "\\battraction pass(es)?\\b",
+        "\\bmuseum adventure pass\\b"
+      ]
+    },
+    {
+      "id": "hotspots",
+      "name": "Wi-Fi hotspots",
+      "cat": "borrow",
+      "blurb": "Borrow a Wi-Fi hotspot to take home.",
+      "brand": [
+        "\\b(wi-?fi |mobile |internet )?hot ?spots?\\b"
+      ],
+      "short": 40
+    },
+    {
+      "id": "things",
+      "name": "Library of Things",
+      "cat": "borrow",
+      "blurb": "Borrow tools, games, gadgets and more.",
+      "brand": [
+        "\\blibrary of things\\b",
+        "\\btool (library|lending)\\b",
+        "\\bthings to borrow\\b"
+      ]
+    },
+    {
+      "id": "seeds",
+      "name": "Seed library",
+      "cat": "borrow",
+      "blurb": "Take free seeds for your garden.",
+      "brand": [
+        "\\bseed (library|libraries|lending|exchange)\\b"
+      ]
+    }
+  ]
+}

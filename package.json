@@ -1,0 +1,23 @@
+{
+  "name": "cardworth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "See everything your library card gets you for free, and what it could replace.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "data:fetch": "node scripts/fetch-pls.mjs && node scripts/fetch-osm.mjs && node scripts/fetch-wikidata.mjs && node scripts/fetch-zcta.mjs",
+    "data:match": "node scripts/match.mjs",
+    "data:crawl": "node scripts/crawl.mjs",
+    "data:build": "node scripts/build-data.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.7",
+    "astro": "^7.4.14"
+  }
+}
