@@ -1,0 +1,93 @@
+{
+  "checked": "2026-12-07",
+  "nationwide": [
+    {
+      "library": "Brooklyn Public Library",
+      "card": "Books Unbanned",
+      "who": "Ages 13 to 21 anywhere in the US",
+      "gets": "Ebooks and audiobooks",
+      "cost": "Free",
+      "url": "https://bklynlibrary.org/books-unbanned"
+    },
+    {
+      "library": "Boston Public Library",
+      "card": "Books Unbanned eCard",
+      "who": "Ages 13 to 26 anywhere in the US who don't have a BPL card",
+      "gets": "The full OverDrive ebook and audiobook collection in Libby, 10 at a time",
+      "cost": "Free, renew yearly",
+      "url": "https://bpl.org/books-unbanned"
+    },
+    {
+      "library": "Seattle Public Library",
+      "card": "Books Unbanned",
+      "who": "Ages 13 to 26 anywhere in the US who don't have an SPL card",
+      "gets": "Ebooks and audiobooks, 10 at a time",
+      "cost": "Free, renew yearly",
+      "url": "https://www.spl.org/programs-and-services/teens/books-unbanned"
+    },
+    {
+      "library": "San Diego Public Library",
+      "card": "Books Unbanned",
+      "who": "Ages 12 to 26 anywhere in the US",
+      "gets": "A collection of banned and challenged ebooks and audiobooks in cloudLibrary",
+      "cost": "Free, never expires",
+      "url": "https://sandiego.gov/public-library/booksunbanned"
+    }
+  ],
+  "statewide": [
+    {
+      "st": "NY",
+      "library": "New York Public Library",
+      "card": "Digital card",
+      "who": "Anyone 13 or older who lives, works, goes to school or pays property taxes in New York State",
+      "gets": "Ebooks, databases and learning tools, with a card number right away",
+      "cost": "Free",
+      "url": "https://nypl.org/library-card"
+    },
+    {
+      "st": "NY",
+      "library": "Brooklyn Public Library",
+      "card": "Welcome Card",
+      "who": "Anyone living in New York State",
+      "gets": "Ebooks, audiobooks and databases right away, plus limited borrowing",
+      "cost": "Free",
+      "url": "https://bklynlibrary.org/use-the-library/ecard-faqs"
+    },
+    {
+      "st": "NY",
+      "library": "Queens Public Library",
+      "card": "Library card",
+      "who": "Anyone who lives, works, goes to school or owns property in New York State",
+      "gets": "Ebooks, audiobooks and online resources",
+      "cost": "Free in New York State, $50 a year elsewhere",
+      "url": "https://qpl.libanswers.com/faq/375079"
+    },
+    {
+      "st": "MA",
+      "library": "Boston Public Library",
+      "card": "eCard",
+      "who": "Anyone who lives, works or owns property in Massachusetts",
+      "gets": "All online resources, including Libby and Palace",
+      "cost": "Free, renew every 2 years",
+      "url": "https://www.bpl.org/ecard/"
+    },
+    {
+      "st": "TX",
+      "library": "Houston Public Library",
+      "card": "MYLink card",
+      "who": "Permanent Texas residents, with proof of residency",
+      "gets": "Ebooks and online resources",
+      "cost": "Free",
+      "url": "https://askhpl.houstonlibrary.org/library-card/faq/358322"
+    },
+    {
+      "st": "CA",
+      "library": "Los Angeles Public Library",
+      "card": "Library card",
+      "who": "Any California resident. The instant e-card is for City of Los Angeles residents",
+      "gets": "Ebooks and online resources",
+      "cost": "Free",
+      "url": "https://lapl.org/ecard"
+    }
+  ]
+}

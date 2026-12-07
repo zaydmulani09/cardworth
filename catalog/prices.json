@@ -1,0 +1,106 @@
+{
+  "checked": "2026-12-07",
+  "note": "Default prices for paid services a library perk can stand in for. Visitors can change any price to what they actually pay.",
+  "items": [
+    {
+      "id": "kindle-unlimited",
+      "name": "Kindle Unlimited",
+      "what": "Ebooks",
+      "amount": 11.99,
+      "per": "month",
+      "default": true,
+      "replacedBy": ["libby", "hoopla", "cloudlibrary", "boundless", "palace"],
+      "source": { "name": "dealnews, updated May 11 2026", "url": "https://www.dealnews.com/features/kindle-unlimited/cost/" }
+    },
+    {
+      "id": "audible",
+      "name": "Audible Premium",
+      "what": "Audiobooks",
+      "amount": 14.95,
+      "per": "month",
+      "default": false,
+      "replacedBy": ["libby", "hoopla", "cloudlibrary", "boundless", "palace"],
+      "source": { "name": "audible.com", "url": "https://www.audible.com/ep/memberbenefits" }
+    },
+    {
+      "id": "criterion",
+      "name": "The Criterion Channel",
+      "what": "Classic and indie films",
+      "amount": 10.99,
+      "per": "month",
+      "default": true,
+      "replacedBy": ["kanopy"],
+      "source": { "name": "criterion.com", "url": "https://www.criterion.com/faq/channel" }
+    },
+    {
+      "id": "apple-news",
+      "name": "Apple News+",
+      "what": "Magazines and newspapers",
+      "amount": 12.99,
+      "per": "month",
+      "default": true,
+      "replacedBy": ["pressreader", "flipster"],
+      "source": { "name": "apple.com", "url": "https://www.apple.com/apple-news/" }
+    },
+    {
+      "id": "nyt",
+      "name": "The New York Times",
+      "what": "Digital news",
+      "amount": 17,
+      "per": "month",
+      "default": true,
+      "replacedBy": ["nyt"],
+      "source": { "name": "Subger, Dec 2026", "url": "https://subger.com/en/service/new-york-times" }
+    },
+    {
+      "id": "wsj",
+      "name": "The Wall Street Journal",
+      "what": "Digital news",
+      "amount": 38.99,
+      "per": "4 weeks",
+      "default": true,
+      "replacedBy": ["wsj"],
+      "source": { "name": "ThePricer, Sep 2 2026", "url": "https://www.thepricer.org/how-much-does-wsj-subscription-cost/" }
+    },
+    {
+      "id": "wapo",
+      "name": "The Washington Post",
+      "what": "Digital news",
+      "amount": 14,
+      "per": "4 weeks",
+      "default": true,
+      "replacedBy": ["wapo"],
+      "source": { "name": "LowerMySubs, Nov 2026", "url": "https://www.lowermysubs.com/lower/washington-post" }
+    },
+    {
+      "id": "babbel",
+      "name": "Babbel",
+      "what": "Language lessons",
+      "amount": 8.97,
+      "per": "month",
+      "default": true,
+      "replacedBy": ["mango", "transparent", "pronunciator", "rosetta"],
+      "source": { "name": "NerdWallet, Jun 18 2026 (12 month plan)", "url": "https://www.nerdwallet.com/finance/learn/how-much-does-babbel-cost" }
+    },
+    {
+      "id": "morningstar",
+      "name": "Morningstar Investor",
+      "what": "Stock and fund research",
+      "amount": 34.95,
+      "per": "month",
+      "default": true,
+      "replacedBy": ["morningstar"],
+      "source": { "name": "Wall Street Survivor, Sep 16 2026", "url": "https://www.wallstreetsurvivor.com/morningstar-subscription-cost/" }
+    },
+    {
+      "id": "consumer-reports",
+      "name": "Consumer Reports",
+      "what": "Product ratings",
+      "amount": 39,
+      "per": "year",
+      "default": true,
+      "replacedBy": ["consumerreports"],
+      "source": { "name": "consumerreports.org", "url": "https://www.consumerreports.org/join" }
+    }
+  ]
+}
