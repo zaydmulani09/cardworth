@@ -1,5 +1,7 @@
+import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { promisify } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { anyNameRe } from './lib/detect.mjs'
 import { extract } from './lib/html.mjs'
@@ -10,6 +12,7 @@ export const VERSION = 1
 const MAX_PAGES = Number(process.env.CRAWL_MAX_PAGES || 14)
 const CONCURRENCY = Number(process.env.CRAWL_CONCURRENCY || 48)
 const DEADLINE = Date.now() + Number(process.env.CRAWL_MINUTES || 300) * 60000
+const PUBLISH_EVERY = (Number(process.env.CRAWL_PUBLISH_MINUTES) || (process.env.GITHUB_ACTIONS === 'true' ? 40 : 0)) * 60000
 const MAX_AGE = Number(process.env.CRAWL_MAX_AGE_DAYS || 25) * 86400000
 const DELAY = 700
 const MAX_BYTES = 3 * 1024 * 1024
@@ -271,6 +274,24 @@ export async function loadRecord(url) {
   }
 }
 
+const run = promisify(execFile)
+const BOT = ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com']
+
+async function publish() {
+  try {
+    await run('node', ['scripts/build-data.mjs'], { maxBuffer: 1 << 26 })
+    await run('git', ['add', 'data'])
+    const staged = await run('git', ['diff', '--cached', '--quiet']).then(() => false, () => true)
+    if (!staged) return
+    await run('git', [...BOT, 'commit', '-q', '-m', 'Refresh library data'])
+    await run('git', [...BOT, 'pull', '--rebase', '-q'])
+    await run('git', ['push', '-q'])
+    console.log('crawl: published data so far')
+  } catch (e) {
+    console.log(`crawl: publish skipped (${String(e.message || e).split('\n')[0].slice(0, 120)})`)
+  }
+}
+
 async function main() {
   await mkdir('raw/crawl', { recursive: true })
   const catalog = await readJSON('catalog/perks.json')
@@ -290,7 +311,15 @@ async function main() {
   console.log(`crawl: ${urls.length} sites, ${todo.length} to fetch`)
   let done = 0
   let ok = 0
+  let published = 0
+  let publishing = null
   await pool(todo, CONCURRENCY, async url => {
+    if (PUBLISH_EVERY && !publishing && Date.now() - published > PUBLISH_EVERY) {
+      published = Date.now()
+      publishing = publish().finally(() => {
+        publishing = null
+      })
+    }
     if (Date.now() > DEADLINE) return
     let rec
     try {
@@ -303,6 +332,7 @@ async function main() {
     if (rec.status === 'ok') ok++
     if (done % 200 === 0) console.log(`crawl: ${done}/${todo.length} done, ${ok} ok`)
   })
+  if (publishing) await publishing
   await writeJSON('raw/crawl-summary.json', { sites: urls.length, fetched: done, ok, at: new Date().toISOString() })
   console.log(`crawl finished: ${done} fetched, ${ok} ok`)
 }
