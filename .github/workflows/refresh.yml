@@ -1,0 +1,75 @@
+name: Refresh data
+
+on:
+  schedule:
+    - cron: '17 7 3 * *'
+  workflow_dispatch:
+    inputs:
+      recrawl:
+        description: Read every library website again
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v4
+        with:
+          path: raw
+          key: raw-${{ github.run_id }}
+          restore-keys: raw-
+      - name: Start a fresh crawl
+        if: inputs.recrawl || github.event_name == 'schedule'
+        run: rm -rf raw/crawl
+      - name: Public Libraries Survey
+        run: node scripts/fetch-pls.mjs || test -f raw/ae.json
+      - name: OpenStreetMap libraries
+        run: node scripts/fetch-osm.mjs || test -f raw/osm.json
+      - name: Wikidata libraries
+        run: node scripts/fetch-wikidata.mjs || test -f raw/wikidata.json
+      - name: ZIP code centroids
+        run: node scripts/fetch-zcta.mjs || test -f data/zcta.json
+      - name: Match websites
+        run: node scripts/match.mjs
+      - name: Read library websites
+        run: node scripts/crawl.mjs
+        env:
+          CRAWL_MINUTES: '270'
+      - name: Build data
+        run: node scripts/build-data.mjs
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: raw
+          key: raw-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crawl
+          path: |
+            raw/crawl
+            raw/websites.json
+            raw/crawl-summary.json
+          retention-days: 7
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh library data"
+          git pull --rebase
+          git push
