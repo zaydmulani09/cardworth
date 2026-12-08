@@ -10,7 +10,7 @@ import { UA, hostOf, pool, readJSON, sleep, writeJSON } from './lib/util.mjs'
 
 export const VERSION = 2
 const MAX_PAGES = Number(process.env.CRAWL_MAX_PAGES || 14)
-const CONCURRENCY = Number(process.env.CRAWL_CONCURRENCY || 48)
+const CONCURRENCY = Number(process.env.CRAWL_CONCURRENCY || 32)
 const DEADLINE = Date.now() + Number(process.env.CRAWL_MINUTES || 300) * 60000
 const PUBLISH_EVERY = (Number(process.env.CRAWL_PUBLISH_MINUTES) || (process.env.GITHUB_ACTIONS === 'true' ? 40 : 0)) * 60000
 const MAX_AGE = Number(process.env.CRAWL_MAX_AGE_DAYS || 25) * 86400000
@@ -242,13 +242,13 @@ export async function crawlSite(seed, nameRe) {
       const h = hostOf(href)
       if (!scope && !SOCIAL.test(h)) {
         const k = href + '|' + text
-        if (!linkKeys.has(k)) {
+        if (!linkKeys.has(k) && rec.links.length < 4000) {
           linkKeys.add(k)
           rec.links.push([href, text, pi])
         }
       } else if (scope && text && nameRe.test(text)) {
         const k = href + '|' + text
-        if (!linkKeys.has(k)) {
+        if (!linkKeys.has(k) && rec.links.length < 4000) {
           linkKeys.add(k)
           rec.links.push([href, text, pi])
         }
@@ -256,7 +256,7 @@ export async function crawlSite(seed, nameRe) {
       if (scope && item.depth < 2) {
         const s = scoreLink(href, text)
         const min = item.depth === 0 ? 2 : 5
-        if (s >= min && !seen.has(norm(href))) queue.push({ url: href, score: s, depth: item.depth + 1 })
+        if (s >= min && queue.length < 400 && !seen.has(norm(href))) queue.push({ url: href, score: s, depth: item.depth + 1 })
       }
     }
   }
@@ -293,10 +293,11 @@ async function publish() {
     const staged = await run('git', ['diff', '--cached', '--quiet']).then(() => false, () => true)
     if (!staged) return
     await run('git', [...BOT, 'commit', '-q', '-m', 'Refresh library data'])
-    await run('git', [...BOT, 'pull', '--rebase', '-q'])
+    await run('git', [...BOT, 'pull', '--rebase', '-X', 'theirs', '-q'])
     await run('git', ['push', '-q'])
     console.log('crawl: published data so far')
   } catch (e) {
+    await run('git', ['rebase', '--abort']).catch(() => {})
     console.log(`crawl: publish skipped (${String(e.message || e).split('\n')[0].slice(0, 120)})`)
   }
 }
@@ -343,7 +344,7 @@ async function main() {
     await writeFile(`raw/crawl/${keyFor(url)}.json.gz`, gzipSync(JSON.stringify(rec)))
     done++
     if (rec.status === 'ok') ok++
-    if (done % 200 === 0) console.log(`crawl: ${done}/${todo.length} done, ${ok} ok`)
+    if (done % 200 === 0) console.log(`crawl: ${done}/${todo.length} done, ${ok} ok, ${Math.round(process.memoryUsage().rss / 1048576)} MB`)
   })
   if (timer) clearInterval(timer)
   if (publishing) await publishing

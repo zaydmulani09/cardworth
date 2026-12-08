@@ -42,7 +42,8 @@ function resolve(href, base) {
   }
 }
 
-export function extract(html, pageUrl) {
+export function extract(page, pageUrl) {
+  const html = page.length > 1500000 ? page.slice(0, 1500000) : page
   const head = html.slice(0, 200000)
   const baseTag = head.match(/<base\b[^>]*>/i)
   let base = pageUrl
@@ -64,14 +65,15 @@ export function extract(html, pageUrl) {
   const lower = html.toLowerCase()
   const re = /<a\b/gi
   let m
-  while ((m = re.exec(html))) {
+  while ((m = re.exec(html)) && links.length < 5000) {
     const end = html.indexOf('>', m.index)
     if (end < 0) break
-    const tag = html.slice(m.index, end + 1)
-    const close = lower.indexOf('</a', end)
-    const inner = close > end && close - end < 6000 ? html.slice(end + 1, close) : ''
-    const href = resolve(attr(tag, 'href'), base)
     re.lastIndex = end + 1
+    if (end - m.index > 4000) continue
+    const tag = html.slice(m.index, end + 1)
+    const near = lower.slice(end, end + 6000).indexOf('</a')
+    const inner = near > 0 ? html.slice(end + 1, end + near) : ''
+    const href = resolve(attr(tag, 'href'), base)
     if (!href) continue
     let text = textOf(inner)
     if (!text) text = (attr(tag, 'aria-label') || attr(tag, 'title') || '').replace(/\s+/g, ' ').trim().slice(0, 160)

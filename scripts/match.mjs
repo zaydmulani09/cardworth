@@ -85,9 +85,9 @@ async function main() {
   const points = []
   for (const o of osm) {
     const site = o.website || o.wd.map(q => wd.qsite[q]).find(Boolean)
-    if (site) points.push({ name: o.name, operator: o.operator, lat: o.lat, lon: o.lon, url: site, src: o.website ? 'osm' : 'osm+wikidata' })
+    if (site && usableSite(site)) points.push({ name: o.name, operator: o.operator, lat: o.lat, lon: o.lon, url: site, src: o.website ? 'osm' : 'osm+wikidata' })
   }
-  for (const l of wd.libs) points.push({ name: l.name, lat: l.lat, lon: l.lon, url: l.website, src: 'wikidata' })
+  for (const l of wd.libs) if (usableSite(l.website)) points.push({ name: l.name, lat: l.lat, lon: l.lon, url: l.website, src: 'wikidata' })
   const ov = await overture()
   let ovPoints = 0
   for (const l of ov.libs) {

@@ -177,13 +177,17 @@ const BAD_HOSTS = [
   'facebook.com', 'fb.com', 'instagram.com', 'twitter.com', 'x.com', 'youtube.com', 'tiktok.com', 'linkedin.com',
   'yelp.com', 'google.com', 'goo.gl', 'maps.app.goo.gl', 'bit.ly', 'wikipedia.org', 'wikidata.org',
   'tripadvisor.com', 'foursquare.com', 'nextdoor.com', 'pinterest.com', 'linktr.ee', 'mapquest.com',
-  'openstreetmap.org', 'apple.com', 'bing.com', 'littlefreelibrary.org', 'beacons.ai', 'linkin.bio'
+  'openstreetmap.org', 'apple.com', 'bing.com', 'littlefreelibrary.org', 'beacons.ai', 'linkin.bio',
+  'librarytechnology.org'
 ]
+
+const DIRECTORY_PAGES = /nlc\.nebraska\.gov\/scripts\/libraries\//i
 
 export function usableSite(u) {
   const h = hostOf(u)
   if (!h) return false
   if (h === 'sites.google.com') return true
+  if (DIRECTORY_PAGES.test(u)) return false
   return !BAD_HOSTS.some(b => h === b || h.endsWith('.' + b))
 }
 
